@@ -1,30 +1,25 @@
-# Progress — B-02 Drift schema v1 + UnitOfWork + outbox
+# Progress — B-07 Walking skeleton: US-03 create wallet
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-02 · Branch: `feat/b-02-drift-schema` · Plan: `docs/work/B-02-plan.md` (approved) · Updated: 2026-11-28
-Next story: B-20 Kernel hardening (rates) (05 §7, stage 0).
+Story: B-07 · Branch: `feat/b-07-create-wallet` · Plan: `docs/work/B-07-plan.md` (not written) · Updated: 2026-11-30
+Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 
 ## Done
-- ADR-0010 "Local storage types, outbox encoding and UnitOfWork rules" committed (`6168c25`); it amends ADR-0001 and ADR-0002.
-- B-02 contract step C1: declared Drift schema v1 (9 tables), AppDatabase, DatabaseFactory, stub LocalDateConverter, and CorruptStoredValueException.
-- B-02 contract step C2: declared UnitOfWork, unit_of_work_zone, DriftUnitOfWork, WalletsWriter, TransactionsWriter, PulledDoc, PulledDocApplier, and OutboxReader stubs; written 12 contract tests.
-- B-02 implementation (`0774440`): LocalDateConverter, unit_of_work_zone, DriftUnitOfWork, WalletsWriter, TransactionsWriter, PulledDocApplier, OutboxReader; review fixes IM1 (WalletsWriter.update id check) and IM2 (zone key and zone entry library-private). Gate: 587 pass, analyze clean.
-- B-02 chore (`4890a52`): schema snapshot v1 (drift_schemas/), folder AGENTS.md rules, unawaited_futures (root) and discarded_futures (lib/data); V1 scope verified by probes.
+- Block opened: progress reset, lessons L2, 05 §7 B-07 deps and status, OI-11, agent-routing v1.2 (format gate, reviewer calibration).
 
 ## Decisions made in this story
-- ADR-0010 is the decision record for B-02 (D1–D3, D5, E1–E3). D4 (database encryption) stays with 04 §7 S9.
-- Op per collection (owner 2026-11-22) and outbox `keys` per collection (owner 2026-11-23): tables in the plan.
-- Q2a = A approved: synced-store writers in B-02 are data-internal (`WalletsWriter`, `TransactionsWriter` in `lib/data`); domain ports land in B-07.
-- 2026-11-26 Q2a = A: B-02 uses data-internal writers in `lib/data/drift` (`WalletsWriter.create/update`, `TransactionsWriter.saveTransfer(TransactionDto transfer, TransactionDto? fee)`); domain port signatures (`WalletStore`, `TransactionStore`) deferred to B-07 (target entities do not exist yet, C-03).
-- 2026-11-26 Q2b: pull-apply = `PulledDocApplier.apply` in `lib/data/sync`, no outbox row, `assertNotInUnitOfWork()` first.
-- 2026-11-26 Q2c: corrupt stored value on read throws `CorruptStoredValueException` (`lib/data/drift`). Open for MSE (non-blocking): domain-level failure type if features must handle it (ADR-0001 `features → domain ← data`).
+- Scope: US-03 without AC-03.7 (B-14).
+- Carried from B-02 (Q2a, 2026-11-26): domain ports `WalletStore`, `TransactionStore` land in B-07; B-02 writers (`WalletsWriter`, `TransactionsWriter`) stay data-internal in `lib/data/drift`.
 
 ## Next
-- W8 independent review (agy → claude-sonnet-4-6) on git diff main; fix Blocker/Important in new commits; then push, PR, squash merge.
+- Research, then plan, then contract.
 
 ## Open questions
-Decide in MSE before US-14; none blocks B-02.
-- F1: ADR-0010 has no `held` → `pending` transition; a held row never releases after its rejected parent is retried or discarded.
-- F2: Firestore codes outside rule 7 (`aborted`, `cancelled`, `internal`, `unknown`, `data-loss`, `out-of-range`, `already-exists`) have no class; a default is needed (transient stalls the queue, terminal gives false Needs attention).
-- F3: `preferences` create is `set`; a device that writes preferences before its first restore overwrites the other device's document. Depends on the restore order in 02-spec (not checked).
+- MSE Q13: agent-routing line 80 vs G-10.
+- MSE Q14: skip record re-fetch path (US-14).
+- B-08 research: M-10 seeding writes Firestore directly or local + outbox (MSE 21 Q10).
+- Moved out of B-07: S1 to B-14/B-18; S2, S5 to B-10/B-11.
+- Carried from B-02 Q2c (MSE, may block B-07 read path): domain-level failure type for `CorruptStoredValueException` if features must handle it (ADR-0001 `features → domain ← data`).
+- Carried from B-02 (MSE, before US-14): F1 no `held` → `pending` transition in ADR-0010; F2 Firestore codes outside rule 7 have no class; F3 `preferences` create is `set`, a write before first restore overwrites the other device's document.
+- MSE Q15: "Operations per collection" and "Outbox `keys` per collection" tables live only in `docs/work/B-02-plan.md` (owner approved 2026-11-22/23); ADR-0010 is accepted (D-7), so record them in an amending ADR, then delete the plan file.

@@ -1,6 +1,6 @@
 # Agent routing and executor prompt template
 
-Status: v1.1 · 2026-11-15 (S03/S04 alignment: story flow, sessions, reviewer template) · Owner: Fadi Abd AlJawwad
+Status: v1.2 · 2026-11-28 (format gate, reviewer calibration B-02) · Owner: Fadi Abd AlJawwad
 Source: FinTrack project Instructions (Oct–Nov 2026 trials), moved here so one file holds it. Update after every calibration task.
 
 ## Routing
@@ -9,7 +9,7 @@ Source: FinTrack project Instructions (Oct–Nov 2026 trials), moved here so one
 |-----------------------------------------------------------------------|---------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Default**: feature, refactor, tests, wiring layers, diagnosis       | Android Studio Gemini agent → flash (new session)             | 6 of 6 tasks: clean analyze, tests passing, respected git ban. Weakness: sometimes reports a write that did not apply (3 times) → verification mandatory |
 | Flash failed twice on the same task, or the task spans several layers | Android Studio Gemini agent → pro                             | Not yet tested: first such task is a calibration run; record the result here                                                                             |
-| Security or architecture audit, pre-merge review, unclear-cause bug   | agy → `claude-sonnet-4-6`                                     | Most disciplined; costly (≈ 11% of weekly Claude quota per medium task)                                                                                  |
+| Security or architecture audit, pre-merge review, unclear-cause bug   | agy → `claude-sonnet-4-6`                                     | Most disciplined; costly (≈ 11% of weekly Claude quota per medium task). Gemini 4 Hydrogen — pre-merge review B-02: missed S5–S7; not allowed as sole pre-merge reviewer; allowed as optional first pass. |
 | Android Studio quota exhausted or environment broken                  | agy → `gemini-3.8-flash-high`                                 | —                                                                                                                                                        |
 | Small tasks: docs, formatting, boilerplate                            | agy → `gemini-3.8-flash-low`                                  | —                                                                                                                                                        |
 | Second opinion or all Gemini quotas exhausted                         | OpenCode → MiMo-V2.6-Flash Free                               | May train on data: no sensitive data; stability unproven                                                                                                 |
@@ -27,7 +27,7 @@ Each phase runs in a **new session** that reads only the previous phase's file, 
 |------------------|----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | 1 Research       | Story or backlog ID, `docs/index.md`, `docs/repo-map.md`       | Files involved, constraints (I-xx, R-xx, ADR), questions — top of `docs/work/<US-xx or B-nn>-plan.md`     | —                                                               |
 | 2 Plan           | The research section only                                      | Steps, file list, AC → test-file map, exemplar to follow, diff estimate (readable in ~10 min) — same file | Owner (reviewing the plan matters more than reviewing the code) |
-| 3 Contract       | Approved plan                                                  | Types, signatures, typed failures, failing AC tests; commit `contract(US-xx): …`                          | Owner commits                                                   |
+| 3 Contract       | Approved plan                                                  | Types, signatures, typed failures, failing AC tests; run `dart format lib test` before the commit; commit `contract(US-xx): …` | Owner commits                              |
 | 4 Implementation | Approved plan + contract commit                                | Minimal code, gate green, `docs/progress.md` updated                                                      | —                                                               |
 | 5 Review         | AC list + `AGENTS.md` + diff (`git --no-pager diff main`) only | Findings table (reviewer template)                                                                        | Owner decides and merges                                        |
 
@@ -112,7 +112,7 @@ Expected outcome:
 1. Files changed + why; `git status --porcelain` output at the end.
 2. Leftover check after any rename or replacement (text search for the old name).
 3. Tool actually used for each search; every assumption.
-4. Gate (`flutter analyze` + `flutter test`, later `dart run tools/check.dart`): summary line with counts and the failures only.
+4. Gate (`dart format --output=none --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`, later `dart run tools/check.dart`): summary line with counts and the failures only.
 5. `git --no-pager diff main --stat` (read-only).
 6. AC IDs satisfied and not satisfied.
 7. Update docs/progress.md: Done, Decisions, Next, Open questions (no command output).
