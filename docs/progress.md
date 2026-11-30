@@ -2,11 +2,12 @@
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-07 · Branch: `feat/b-07-create-wallet` · Plan: `docs/work/B-07-plan.md` (not written) · Updated: 2026-11-30
+Story: B-07 · Branch: `feat/b-07-create-wallet` · Plan: `docs/work/B-07-plan.md` (Research section written) · Updated: 2026-11-30
 Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 
 ## Done
 - Block opened: progress reset, lessons L2, 05 §7 B-07 deps and status, OI-11, agent-routing v1.2 (format gate, reviewer calibration).
+- B-07 Research section written in docs/work/B-07-plan.md (RQ-1..RQ-10 answered).
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
