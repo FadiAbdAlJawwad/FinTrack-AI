@@ -11,6 +11,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - Step 0 completed: retired wallet seeding (C-20, R-04). Deleted WalletMigrationService and its tests, removed references in WalletController and boundaries_test.dart.
 - Sub-step A1 contract: declared domain types (`Wallet`, `WalletName`, `WalletKind`, `WalletStatus`, `ValidWalletName`, `InvalidWalletName`, `NewWalletValidation`, `ValidNewWallet`, `InvalidNewWallet`, `WalletStore`) with stub bodies, and written 17 failing tests (16 agent + 1 owner) for AC-03.1, AC-03.2, AC-03.3, AC-03.5, AC-03.6, AC-03.9.
 - Sub-step A1 implementation: implemented `WalletName.parse` and `validateNewWallet` in `lib/domain/wallets/`, fixed `InvalidNewWallet.hashCode` with `Object.hashAllUnordered`, making all 17 contract tests pass without changing test expectations.
+- Sub-step A2 contract: DriftWalletStore, SystemClock, database/session providers (stubs); 10 failing tests (store 4, providers 5, clock 1).
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
@@ -18,9 +19,10 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - Retired wallet seeding (C-20, R-04): new user accounts start with zero wallets.
 - Split Sub-step A into A1 (domain types + validation) and A2 (drift store + DB lifecycle). 
 - F-A1-1 fixed: InvalidNewWallet.hashCode order-independent; F-A1-2 kept: Wallet uses field equality, not a Set/Map key.
+- databaseProvider is FutureProvider<AppDatabase?> (null = signed out); plan P-10 text to be aligned (O3).
 
 ## Next
-- Contract A2: drift_wallet_store, SystemClock, domainClockProvider, database_providers (P-10, P-11, P-16, P-18, P-19).
+- Sub-step A2 implementation.
 
 ## Open questions   
 - MSE Q13: agent-routing line 80 vs G-10.
