@@ -8,13 +8,15 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 ## Done
 - Block opened: progress reset, lessons L2, 05 §7 B-07 deps and status, OI-11, agent-routing v1.2 (format gate, reviewer calibration).
 - B-07 Research section written in docs/work/B-07-plan.md (RQ-1..RQ-10 answered).
+- Step 0 completed: retired wallet seeding (C-20, R-04). Deleted WalletMigrationService and its tests, removed references in WalletController and boundaries_test.dart.
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
 - Carried from B-02 (Q2a, 2026-11-26): domain ports `WalletStore`, `TransactionStore` land in B-07; B-02 writers (`WalletsWriter`, `TransactionsWriter`) stay data-internal in `lib/data/drift`.
+- Retired wallet seeding (C-20, R-04): new user accounts start with zero wallets.
 
 ## Next
-- Research, then plan, then contract.
+- Contract A (kernel: domain models, Drift store, DB lifecycle).
 
 ## Open questions
 - MSE Q13: agent-routing line 80 vs G-10.

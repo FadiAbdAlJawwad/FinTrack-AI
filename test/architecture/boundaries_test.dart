@@ -9,16 +9,13 @@ const List<String> legacyPaths = [
   'lib/features/*/data/',
   'lib/features/currency/data/services/exchange_rate_service.dart',
   'lib/core/services/gemini_service.dart',
-  'lib/features/wallets/data/services/wallet_migration_service.dart',
 ];
 
 bool isLegacyPath(String path) {
   final normalized = path.replaceAll('\\', '/');
   if (normalized ==
           'lib/features/currency/data/services/exchange_rate_service.dart' ||
-      normalized == 'lib/core/services/gemini_service.dart' ||
-      normalized ==
-          'lib/features/wallets/data/services/wallet_migration_service.dart') {
+      normalized == 'lib/core/services/gemini_service.dart') {
     return true;
   }
   if (RegExp(r'^lib/features/[^/]+/domain/').hasMatch(normalized)) {
