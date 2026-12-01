@@ -9,18 +9,20 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - Block opened: progress reset, lessons L2, 05 §7 B-07 deps and status, OI-11, agent-routing v1.2 (format gate, reviewer calibration).
 - B-07 Research section written in docs/work/B-07-plan.md (RQ-1..RQ-10 answered).
 - Step 0 completed: retired wallet seeding (C-20, R-04). Deleted WalletMigrationService and its tests, removed references in WalletController and boundaries_test.dart.
-- Sub-step A1 contract: declared domain types (`Wallet`, `WalletName`, `WalletKind`, `WalletStatus`, `ValidWalletName`, `InvalidWalletName`, `NewWalletValidation`, `ValidNewWallet`, `InvalidNewWallet`, `WalletStore`) with stub bodies, and written 16 failing tests for AC-03.1, AC-03.2, AC-03.3, AC-03.5, AC-03.6, AC-03.9.
+- Sub-step A1 contract: declared domain types (`Wallet`, `WalletName`, `WalletKind`, `WalletStatus`, `ValidWalletName`, `InvalidWalletName`, `NewWalletValidation`, `ValidNewWallet`, `InvalidNewWallet`, `WalletStore`) with stub bodies, and written 17 failing tests (16 agent + 1 owner) for AC-03.1, AC-03.2, AC-03.3, AC-03.5, AC-03.6, AC-03.9.
+- Sub-step A1 implementation: implemented `WalletName.parse` and `validateNewWallet` in `lib/domain/wallets/`, fixed `InvalidNewWallet.hashCode` with `Object.hashAllUnordered`, making all 17 contract tests pass without changing test expectations.
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
 - Carried from B-02 (Q2a, 2026-11-26): domain ports `WalletStore`, `TransactionStore` land in B-07; B-02 writers (`WalletsWriter`, `TransactionsWriter`) stay data-internal in `lib/data/drift`.
 - Retired wallet seeding (C-20, R-04): new user accounts start with zero wallets.
-- Split Sub-step A into A1 (domain types + validation) and A2 (drift store + DB lifecycle).
+- Split Sub-step A into A1 (domain types + validation) and A2 (drift store + DB lifecycle). 
+- F-A1-1 fixed: InvalidNewWallet.hashCode order-independent; F-A1-2 kept: Wallet uses field equality, not a Set/Map key.
 
 ## Next
-- Sub-step A1 implementation (domain types & validation logic).
+- Contract A2: drift_wallet_store, SystemClock, domainClockProvider, database_providers (P-10, P-11, P-16, P-18, P-19).
 
-## Open questions
+## Open questions   
 - MSE Q13: agent-routing line 80 vs G-10.
 - MSE Q14: skip record re-fetch path (US-14).
 - B-08 research: M-10 seeding writes Firestore directly or local + outbox (MSE 21 Q10).

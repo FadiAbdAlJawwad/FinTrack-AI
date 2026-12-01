@@ -49,7 +49,16 @@ final class WalletName {
   final String value;
   static const maxCodePoints = 50;
 
-  static WalletNameResult parse(String raw) => throw UnimplementedError();
+  static WalletNameResult parse(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      return const InvalidWalletName(WalletNameError.empty);
+    }
+    if (trimmed.runes.length > maxCodePoints) {
+      return const InvalidWalletName(WalletNameError.tooLong);
+    }
+    return ValidWalletName(WalletName._(trimmed));
+  }
 
   @override
   bool operator ==(Object other) =>
