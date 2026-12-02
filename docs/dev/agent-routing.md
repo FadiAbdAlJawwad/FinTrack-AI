@@ -78,6 +78,7 @@ Use `-D` only when `git branch -vv` showed `[origin/<branch>: gone]` and `git lo
 ## Executor prompt template (S03 loop)
 
 One story per branch. The contract commit message starts with `contract(US-xx):`; from stage 0 item B-05 "Gate and guards", CI fails if any file under `test/` changes after that commit on the branch; until then the owner checks `git diff <contract-commit> -- test/` before merging. Deleting tests of removed code (gap R-04) happens in a `retire(<ID>)` commit before the first contract commit when possible; after it, the owner makes the deletion in its own `contract(<ID>)` commit under G-10, before the implementation commit that removes the code. Items that only remove or restructure code have no contract step: the gate stays green and the PR explains any change in the test count. Two prompts per story: **contract** (types + failing AC tests; owner approves and commits) then **implementation** (tests read-only).
+
 ```
 Target: <tool> → <model> (new session) · Why: <one line> · Fallback: <tool → model>
 

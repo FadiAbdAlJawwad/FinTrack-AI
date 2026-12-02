@@ -25,7 +25,8 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - F-A1-1 fixed: InvalidNewWallet.hashCode order-independent; F-A1-2 kept: Wallet uses field equality, not a Set/Map key.
 - databaseProvider is FutureProvider<AppDatabase?> (null = signed out); plan P-10 text to be aligned (O3).
 - databaseProvider waits for the first auth emission instead of returning null while loading; an auth stream error becomes AsyncError (deviation from P-18 text, align in O3).
-- P-21..P-24 (B split, legacy test inventory, AC-03.4 moved to B2, result names); Q13 answered by MSE doc 24 (G-10).
+- P-21..P-24 (B split, legacy test inventory, AC-03.4 moved to B2, result names); Q13 answered by MSE doc 24 (G-10). 
+- P-12 dropped; AC-03.4 = characterization test on Home income (P-23); P-25 adapter maps opening 0 → null (F-P23-2).
 
 ## Next
 - Sub-step A2 implementation.
@@ -33,6 +34,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - Sub-step B1 implementation.
 - docs(B-07) commit (P-21..P-24, plan cleanup, Q13 fixes), then P-23 research, then B2a retire commit.
 - P-23 research (income totals surface), then B2a retire commit.
+- B2a retire commit (owner, deletions only, R-04).
 
 ## Open questions   
 - MSE Q13: agent-routing line 80 vs G-10.
