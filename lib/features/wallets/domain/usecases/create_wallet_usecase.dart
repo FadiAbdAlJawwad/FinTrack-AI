@@ -35,10 +35,33 @@ final class CreateWalletUseCase {
     CurrencyCode? currency,
     String? openingBalanceText,
   }) {
-    _uow;
-    _store;
-    _clock;
-    _newId;
-    throw UnimplementedError();
+    return _uow.run(() async {
+      final names = await _store.activeNames();
+      final validation = validateNewWallet(
+        name: name,
+        kind: kind,
+        currency: currency,
+        openingBalanceText: openingBalanceText,
+        activeNames: names,
+      );
+      switch (validation) {
+        case InvalidNewWallet(:final errors):
+          return WalletRejected(errors);
+        case ValidNewWallet v:
+          final id = _newId();
+          await _store.create(
+            Wallet(
+              id: id,
+              name: v.name,
+              kind: v.kind,
+              openingBalance: v.openingBalance,
+              status: WalletStatus.active,
+              createdOn: _clock.localToday(),
+              hasTransactions: false,
+            ),
+          );
+          return WalletCreated(id);
+      }
+    });
   }
 }
