@@ -1,11 +1,9 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../../../../core/error/wallet_exception.dart';
 import '../../../../core/providers/database_providers.dart';
 import '../../../../domain/wallets/wallet.dart';
 // ignore: unused_import
 import '../../../auth/presentation/state/auth_controller.dart';
-import '../../data/repositories/firestore_wallet_repository.dart';
 import '../../domain/models/wallet_model.dart';
 
 final walletControllerProvider =
@@ -18,33 +16,6 @@ class WalletController extends AutoDisposeStreamNotifier<List<WalletModel>> {
   Stream<List<WalletModel>> build() async* {
     final store = await ref.watch(walletStoreProvider.future);
     yield* store.watchActive().map((wallets) => wallets.map(_toModel).toList());
-  }
-
-  Future<void> addWallet(WalletModel wallet) async {
-    try {
-      await ref.read(walletRepositoryProvider).addWallet(wallet);
-    } catch (e, st) {
-      Error.throwWithStackTrace(translateWalletError(e), st);
-    }
-  }
-
-  Future<void> updateWallet(WalletModel wallet) async {
-    if (wallet.id == null) {
-      throw WalletException(WalletErrorType.invalidData);
-    }
-    try {
-      await ref.read(walletRepositoryProvider).upsertWallet(wallet.id!, wallet);
-    } catch (e, st) {
-      Error.throwWithStackTrace(translateWalletError(e), st);
-    }
-  }
-
-  Future<void> deleteWallet(String id) async {
-    try {
-      await ref.read(walletRepositoryProvider).deleteWallet(id);
-    } catch (e, st) {
-      Error.throwWithStackTrace(translateWalletError(e), st);
-    }
   }
 }
 

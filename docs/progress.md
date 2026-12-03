@@ -19,6 +19,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - B2a: retired 21 tests of the removed wallet edit path and icon picker (R-04, MSE doc 24).
 - Sub-step B2b contract: added lib stubs (`walletFieldErrorText`, `createWalletUseCaseProvider`), new ARB keys (`walletFieldRequired`, `walletNameTooLong`, `amountNegative`, `amountTooManyDecimals`, `amountAboveMaximum`) with updated `openingBalanceLabel`, rewrote `add_wallet_sheet_test.dart` and `wallet_controller_test.dart` to create-only flow, added `wallet_field_error_text_test.dart`, `create_wallet_flow_test.dart`, and characterization test `dashboard_opening_balance_test.dart` (23 tests: 5 PASS, 18 FAIL).
 - Sub-step B2c implementation: implemented `walletFieldErrorText` with exhaustive switch over `WalletFieldError`, wired `createWalletUseCaseProvider` to dependencies (`unitOfWorkProvider`, `walletStoreProvider`, `domainClockProvider`, `walletIdProvider`), and updated `WalletController.build()` adapter to map Drift `Wallet` stream to `WalletModel` list per P-3/P-25/P-31. The 7 `wallet_field_error_text_test.dart` contract tests and 3 `wallet_controller_test.dart` tests pass.
+- Sub-step B2d implementation: updated `AddWalletSheet` to create-only flow wired to `createWalletUseCaseProvider` with field-error handling and MSG-16 exception mapping (P-4, P-5, P-7, P-13, P-14, P-26, P-27, P-28); added `walletKindLabel` in `wallet_type_label.dart` (P-32); removed edit `onTap` in `wallets_overview_view.dart` (P-8); removed legacy mutation methods from `WalletController` (P-31). All 596 tests pass.
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
@@ -30,9 +31,10 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - databaseProvider waits for the first auth emission instead of returning null while loading; an auth stream error becomes AsyncError (deviation from P-18 text, align in O3).
 - P-21..P-24 (B split, legacy test inventory, AC-03.4 moved to B2, result names); Q13 answered by MSE doc 24 (G-10). 
 - P-12 dropped; AC-03.4 = characterization test on Home income (P-23); P-25 adapter maps opening 0 → null (F-P23-2).
+- B2d: AddWalletSheet is create-only without pre-selection or client-side validation logic; Save is enabled whenever no save is pending and delegates validation to CreateWalletUseCase.
 
 ## Next
-- Sub-step B2d implementation (integrate CreateWalletUseCase in AddWalletSheet, remove legacy controller methods, wire error handling and ARB strings).
+- Sub-step B3 balance in its currency (P-29).
 
 ## Open questions   
 - MSE Q13: agent-routing line 80 vs G-10.
