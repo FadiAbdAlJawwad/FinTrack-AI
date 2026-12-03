@@ -2,7 +2,7 @@
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-07 · Branch: `feat/b-07-create-wallet` · Plan: `docs/work/B-07-plan.md` · Updated: 2026-12-01
+Story: B-07 · Branch: `feat/b-07-create-wallet` · Plan: `docs/work/B-07-plan.md` · Updated: 2026-12-03
 Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 
 ## Done
@@ -17,6 +17,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - Sub-step B1 implementation: CreateWalletUseCase (validation inside UnitOfWork, id generated only for valid input) and messageText; 606 pass.
 - docs: plan P-21..P-24 + legacy test table + cleanup; Q13 doc fixes (agent-routing R-04 sentence, 05 R-04); lesson 2026-12-02.
 - B2a: retired 21 tests of the removed wallet edit path and icon picker (R-04, MSE doc 24).
+- Sub-step B2b contract: added lib stubs (`walletFieldErrorText`, `createWalletUseCaseProvider`), new ARB keys (`walletFieldRequired`, `walletNameTooLong`, `amountNegative`, `amountTooManyDecimals`, `amountAboveMaximum`) with updated `openingBalanceLabel`, rewrote `add_wallet_sheet_test.dart` and `wallet_controller_test.dart` to create-only flow, added `wallet_field_error_text_test.dart`, `create_wallet_flow_test.dart`, and characterization test `dashboard_opening_balance_test.dart` (23 tests: 5 PASS, 18 FAIL).
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
@@ -30,13 +31,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - P-12 dropped; AC-03.4 = characterization test on Home income (P-23); P-25 adapter maps opening 0 → null (F-P23-2).
 
 ## Next
-- Sub-step A2 implementation.
-- Sub-step B contract (use case, controller adapter, sheet, overview P-12, MessageId).
-- Sub-step B1 implementation.
-- docs(B-07) commit (P-21..P-24, plan cleanup, Q13 fixes), then P-23 research, then B2a retire commit.
-- P-23 research (income totals surface), then B2a retire commit.
-- B2a retire commit (owner, deletions only, R-04).
-- B2b contract (rewrites, flow test, AC-03.4 characterization, P-25 adapter test).
+- Sub-step B2 implementation (CreateWalletUseCase integration in sheet, WalletController adapter P-3/P-25, wallet_field_error_text, ARB wiring).
 
 ## Open questions   
 - MSE Q13: agent-routing line 80 vs G-10.

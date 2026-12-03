@@ -160,7 +160,7 @@
   "walletsUnassigned": "معاملات بلا محفظة",
   "walletsEmpty": "لا توجد محافظ بعد. اضغط + لإضافة محفظة.",
   "addWalletTitle": "إضافة محفظة",
-  "openingBalanceLabel": "الرصيد الافتتاحي (اختياري)",
+  "openingBalanceLabel": "الرصيد الافتتاحي",
   "editWalletTitle": "تعديل المحفظة",
   "saveWallet": "حفظ التغييرات",
   "deleteWallet": "حذف المحفظة",
@@ -185,5 +185,10 @@
   "walletTypeLabel": "نوع المحفظة",
   "walletTypeEWallet": "محفظة إلكترونية",
   "invalidAmount": "مبلغ غير صالح",
+  "walletFieldRequired": "هذا الحقل مطلوب",
+  "walletNameTooLong": "الاسم طويل جدًا",
+  "amountNegative": "لا يمكن أن يكون المبلغ سالبًا",
+  "amountTooManyDecimals": "عدد المنازل العشرية أكثر من المسموح لهذه العملة",
+  "amountAboveMaximum": "المبلغ أكبر من الحد المسموح",
   "insufficientBalance": "الرصيد غير كافٍ"
 }

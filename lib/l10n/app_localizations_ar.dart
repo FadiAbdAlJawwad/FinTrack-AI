@@ -511,7 +511,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addWalletTitle => 'إضافة محفظة';
 
   @override
-  String get openingBalanceLabel => 'الرصيد الافتتاحي (اختياري)';
+  String get openingBalanceLabel => 'الرصيد الافتتاحي';
 
   @override
   String get editWalletTitle => 'تعديل المحفظة';
@@ -582,6 +582,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get invalidAmount => 'مبلغ غير صالح';
+
+  @override
+  String get walletFieldRequired => 'هذا الحقل مطلوب';
+
+  @override
+  String get walletNameTooLong => 'الاسم طويل جدًا';
+
+  @override
+  String get amountNegative => 'لا يمكن أن يكون المبلغ سالبًا';
+
+  @override
+  String get amountTooManyDecimals =>
+      'عدد المنازل العشرية أكثر من المسموح لهذه العملة';
+
+  @override
+  String get amountAboveMaximum => 'المبلغ أكبر من الحد المسموح';
 
   @override
   String get insufficientBalance => 'الرصيد غير كافٍ';
