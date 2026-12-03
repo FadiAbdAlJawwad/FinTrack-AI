@@ -16,6 +16,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - Sub-step B1 contract: CreateWalletUseCase (WalletCreated / WalletRejected) and MessageId stubs; 7 failing tests (use case 5, MessageId 2).
 - Sub-step B1 implementation: CreateWalletUseCase (validation inside UnitOfWork, id generated only for valid input) and messageText; 606 pass.
 - docs: plan P-21..P-24 + legacy test table + cleanup; Q13 doc fixes (agent-routing R-04 sentence, 05 R-04); lesson 2026-12-02.
+- B2a: retired 21 tests of the removed wallet edit path and icon picker (R-04, MSE doc 24).
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
@@ -35,6 +36,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - docs(B-07) commit (P-21..P-24, plan cleanup, Q13 fixes), then P-23 research, then B2a retire commit.
 - P-23 research (income totals surface), then B2a retire commit.
 - B2a retire commit (owner, deletions only, R-04).
+- B2b contract (rewrites, flow test, AC-03.4 characterization, P-25 adapter test).
 
 ## Open questions   
 - MSE Q13: agent-routing line 80 vs G-10.
