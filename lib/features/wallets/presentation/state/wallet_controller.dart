@@ -2,8 +2,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../../../core/providers/database_providers.dart';
 import '../../../../domain/wallets/wallet.dart';
-// ignore: unused_import
-import '../../../auth/presentation/state/auth_controller.dart';
 import '../../domain/models/wallet_model.dart';
 
 final walletControllerProvider =

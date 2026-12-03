@@ -13,16 +13,6 @@ import '../../../../domain/money/currency_code.dart';
 import '../../../../domain/wallets/new_wallet_validation.dart';
 import '../../../../domain/wallets/wallet.dart';
 import '../../../currency/domain/models/app_currency.dart';
-// ignore: unused_import
-import '../../../currency/domain/usecases/money.dart';
-// ignore: unused_import
-import '../../../currency/presentation/state/currency_controller.dart';
-// ignore: unused_import
-import '../../../transactions/domain/transaction_limits.dart';
-// ignore: unused_import
-import '../../../transactions/presentation/state/transaction_controller.dart';
-// ignore: unused_import
-import '../../../transactions/presentation/utils/error_message.dart';
 import '../../domain/usecases/create_wallet_usecase.dart';
 import '../state/create_wallet_provider.dart';
 import '../utils/wallet_field_error_text.dart';
