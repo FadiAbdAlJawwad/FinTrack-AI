@@ -42,6 +42,12 @@
 | P-24 | CreateWalletResult = WalletCreated(id) \| WalletRejected(errors) (plan step 7 said Created / Invalid).                                                                                                                                                                                                                                                                                | Owner 2026-12-02.                                                                                                                                                                  |
 | P-25 | The P-3 adapter maps `openingBalance` 0 → `WalletModel.openingBalanceMinor: null`, any other value → its minor units. Keeps `add_transaction_bottom_sheet.dart:165` (`walletHasHistory`) behavior: a new wallet with opening 0 and no income does not block the first expense. Covered by a B2b adapter test. | Owner 2026-12-02 (D2 = A); finding F-P23-2. Proper fix: US-05 AC-05.6. |
 | P-26 | The create sheet drops the icon picker: domain `Wallet` has no icon; the icon comes from the kind (P-3 adapter). | Owner 2026-12-03 (D3); B2a inventory review. |
+| P-27 | Save is enabled whenever no save is pending (P-14). On tap the sheet calls the use case; `WalletRejected(errors)` shows one error under each listed field. The legacy live checks (`isFormValid`, duplicate highlight while typing, `maxLength: 50`) are removed. | Owner 2026-12-03 (D6 = A); AC-03.2 "when the owner saves". |
+| P-28 | Field-error text: `String walletFieldErrorText(AppLocalizations, WalletFieldError)` in `lib/features/wallets/presentation/utils/wallet_field_error_text.dart`, exhaustive switch: `empty` → `walletFieldRequired`, `tooLong` → `walletNameTooLong`, `duplicateName` → `walletNameExists` (existing), `negative` → `amountNegative`, `malformed` → `invalidAmount` (existing), `tooManyDecimals` → `amountTooManyDecimals`, `aboveMaximum` → `amountAboveMaximum`. New ARB keys (en / ar): `walletFieldRequired` "This field is required" / "هذا الحقل مطلوب"; `walletNameTooLong` "Name is too long" / "الاسم طويل جدًا"; `amountNegative` "Amount cannot be negative" / "لا يمكن أن يكون المبلغ سالبًا"; `amountTooManyDecimals` "Too many decimal places for this currency" / "عدد المنازل العشرية أكبر مما تسمح به العملة"; `amountAboveMaximum` "Amount is too large" / "المبلغ كبير جدًا". `openingBalanceLabel` drops "(OPTIONAL)" / "(اختياري)". No number inside an ARB string (BR-30). Kind and currency chip groups show the error as a `Text` under the group. ARB + `flutter gen-l10n` (owner) go in the B2b contract commit. Replaces step 13 "No ARB change". | Owner 2026-12-03 (D7 = A); AC-03.2 balance required. Wording proposed by reviewer, owner may change before the contract commit. |
+| P-29 | New sub-step **B3** "wallet balance in its currency" (own contract + implementation): `WalletBalance` gains the wallet currency and a wallet-currency balance (opening + income − expense in that currency, no conversion); `WalletBalanceTile` shows it; `balanceMinor` (converted) and `totalMinor` stay unchanged. Amends P-12 for B3 only (additive field; the rounding concern of P-12 concerns the converted balance, which does not change). The AC-03.1 flow test moves to the B3 contract. | Owner 2026-12-03 (D8 = A′); `wallets_overview_view.dart` passes `overview.currency` (app currency) [D]; AC-10.5 "each wallet balance is still shown in its own currency". |
+| P-30 | `createWalletUseCaseProvider = FutureProvider.autoDispose<CreateWalletUseCase>` in `lib/features/wallets/presentation/state/create_wallet_provider.dart`, built from `unitOfWorkProvider`, `walletStoreProvider`, `domainClockProvider`, `walletIdProvider`. Stub in the B2b contract. Widget tests override `databaseProvider` with an in-memory `AppDatabase`, or `walletStoreProvider` with a fake (throwing / pending `create`); the use case is never mocked. | Owner 2026-12-03 (D9 = A). |
+| P-31 | `WalletController` keeps only `build()`: `addWallet`, `updateWallet`, `deleteWallet` are removed (`git grep` 2026-12-03 [D]: their only callers are in `add_wallet_sheet.dart`). Class and provider type stay `AutoDisposeStreamNotifier<List<WalletModel>>` / `walletControllerProvider`: 4 read-only test files subclass it and override `build()` (`transaction_details_test`, `add_transaction_bottom_sheet_test`, `wallets_overview_provider_test`, `wallets_overview_view_test`). Signed out (`walletStoreProvider` throws) → `AsyncError`; tests do not assert the error type (P-13 shows MSG-16). | Owner 2026-12-03 (D10 = A). |
+| P-32 | `wallet_type_label.dart` adds `walletKindLabel(AppLocalizations, WalletKind)`; `walletTypeLabel(…, WalletType)` stays (used by `wallets_overview_view.dart:58` with `WalletModel.type`). The sheet works on `WalletKind` and `CurrencyCode`; currency chips map `AppCurrency` ↔ `CurrencyCode` by `isoCode`; no pre-selection from `currencyControllerProvider` (P-4). | Reviewer 2026-12-03 (constraint, no product effect). |
 
 ### Steps
 
@@ -63,11 +69,17 @@
 **Sub-step B — feature switch** (contract → implementation)
 7. `lib/features/wallets/domain/usecases/create_wallet_usecase.dart`: inside `uow.run`, read `activeNames` → `validateNewWallet` → `store.create`. Returns `CreateWalletResult` = `WalletCreated(id)` | `WalletRejected(errors)` (P-24). Unexpected exceptions propagate. Id from `walletIdProvider` (P-16); `createdOn` from `Clock` (`lib/domain/time/clock.dart` [D]; API per G9).
 8. `wallet_controller.dart`: watch `walletStoreProvider.watchActive()` and map to `WalletModel` (P-3).
-9. `add_wallet_sheet.dart`: create only (P-8); create path → use case; field errors from `Invalid`; no pre-selection (P-4); legacy `<= 50` check and duplicate check removed (moved to the domain, P-5); Save disabled while pending; unexpected error → `messageText(loc, MessageId.msg16)` (P-7).
+9. `add_wallet_sheet.dart`: create only (P-8); create path → `createWalletUseCaseProvider` (P-30); field errors from `WalletRejected` via `walletFieldErrorText` (P-28); Save enabled unless pending (P-27, P-14); no pre-selection (P-4, P-32); no icon picker (P-26); legacy `<= 50` check and duplicate check removed (moved to the domain, P-5); unexpected error → `messageText(loc, MessageId.msg16)` (P-7).
 10. `wallets_overview_view.dart`: remove the edit `onTap` (P-8).
 11. ~~`build_wallets_overview_usecase.dart`: P-12~~ dropped (P-12).
-12. `wallet_type_label.dart`: map `WalletKind`.
-13. `lib/core/l10n/message_id.dart`: P-7. No ARB change.
+12. `wallet_type_label.dart`: add `walletKindLabel` (P-32).
+13. `lib/core/l10n/message_id.dart`: P-7. ARB change per P-28.
+14. `create_wallet_provider.dart` (P-30); `wallet_field_error_text.dart` + ARB keys (P-28).
+
+**Sub-step B3 — balance in its currency** (contract → implementation, P-29)
+15. `wallets_overview.dart`: `WalletBalance` gains wallet currency + wallet-currency balance.
+16. `build_wallets_overview_usecase.dart`: compute it without conversion.
+17. `wallet_balance_tile.dart` / `wallets_overview_view.dart`: show it.
 
 ### Files
 
@@ -75,7 +87,8 @@
 |----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 0        | the 6 files in Step 0 (3 deleted)                                                                                                                                                                                                                                                                                                                                  |
 | A        | `lib/domain/wallets/{wallet,new_wallet_validation,wallet_store}.dart`, `lib/data/drift/drift_wallet_store.dart`, `lib/core/providers/database_providers.dart`, `lib/data/time/system_clock.dart`, `lib/core/providers/clock_provider.dart`                                                                                                   |
-| B        | `lib/features/wallets/domain/usecases/create_wallet_usecase.dart`, `lib/features/wallets/presentation/state/wallet_controller.dart`, `lib/features/wallets/presentation/widgets/{add_wallet_sheet,wallets_overview_view}.dart`, `lib/features/wallets/presentation/utils/wallet_type_label.dart`, `lib/core/l10n/message_id.dart` |
+| B        | `lib/features/wallets/domain/usecases/create_wallet_usecase.dart`, `lib/features/wallets/presentation/state/{wallet_controller,create_wallet_provider}.dart`, `lib/features/wallets/presentation/widgets/{add_wallet_sheet,wallets_overview_view}.dart`, `lib/features/wallets/presentation/utils/{wallet_type_label,wallet_field_error_text}.dart`, `lib/core/l10n/message_id.dart`, `lib/l10n/intl_{en,ar}.arb` + generated `lib/l10n/app_localizations*.dart` (owner runs `flutter gen-l10n`) |
+| B3       | `lib/features/wallets/domain/models/wallets_overview.dart`, `lib/features/wallets/domain/usecases/build_wallets_overview_usecase.dart`, `lib/features/wallets/presentation/widgets/{wallet_balance_tile,wallets_overview_view}.dart` |
 | Never    | `lib/main.dart`, `pubspec.*`, `lib/features/transactions/**`, Firestore wallet files (P-2), `firestore.rules`                                                                                                                                                                                                                                                      |
 
 ### AC → test map
@@ -83,7 +96,13 @@
 | ID          | Test file                                                               | Sub-step | Assertion                                                                                                                                       |
 |-------------|-------------------------------------------------------------------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------------|
 | AC-03.1     | `test/data/drift/drift_wallet_store_test.dart`                          | A        | create in `run` → `watchActive` emits the wallet, `Money(50000, ILS)`; one outbox row                                                           |
-| AC-03.1     | `test/features/wallets/create_wallet_flow_test.dart` (widget)           | B2       | fill 4 fields, save → the list shows the wallet with its balance in its currency                                                                |
+| AC-03.1     | `test/features/wallets/create_wallet_flow_test.dart` (widget)           | B3       | JOD wallet, app currency USD: fill 4 fields, save → the list shows the wallet with its balance formatted in JOD                                 |
+| AC-03.1     | `add_wallet_sheet_test.dart` (rewrite of #16)                           | B2       | valid 4 fields, Save → store holds one wallet (trimmed name, kind, `Money`); sheet closes                                                       |
+| AC-03.2     | `add_wallet_sheet_test.dart` (rewrite of #14, "empty balance")          | B2       | all empty, Save → `walletFieldRequired` under 4 fields, 0 rows; only balance empty → error under balance only                                  |
+| AC-03.3/5/6 | `add_wallet_sheet_test.dart` (rewrites)                                 | B2       | JOD `1.2345` → `amountTooManyDecimals`; active "Cash" + " cAsH " → `walletNameExists`; `-5` → `amountNegative`; `12.345.67` → `invalidAmount` |
+| P-28        | `test/features/wallets/presentation/utils/wallet_field_error_text_test.dart` | B2  | every `WalletFieldError` → its ARB text (en, ar)                                                                                                |
+| P-14/P-27   | `add_wallet_sheet_test.dart`                                            | B2       | Save enabled with empty fields; `create` pending → Save disabled until it completes                                                            |
+| P-26        | `add_wallet_sheet_test.dart`                                            | B2       | no `WalletIconSelector` in the sheet                                                                                                            |
 | AC-03.2     | `test/domain/wallets/new_wallet_validation_test.dart`                   | A        | each of name / kind / currency / balance empty → that field `empty`; all empty → 4 errors; whitespace name (incl. U+00A0) → `empty`             |
 | AC-03.9     | `test/domain/wallets/wallet_name_test.dart`                             | A        | 50 code points valid; 51 invalid; 50 incl. one emoji (2 UTF-16 units) valid; `' Cash '` stored as `'Cash'`; 50 chars + surrounding spaces valid |
 | AC-03.2     | `test/features/wallets/domain/usecases/create_wallet_usecase_test.dart` | B1       | `WalletRejected` → 0 wallet rows, 0 outbox rows (in-memory Drift)                                                                                      |
@@ -93,8 +112,9 @@
 | AC-03.5     | `create_wallet_usecase_test.dart`                                       | B1       | two sequential creates "Cash" / "cash" → second `WalletRejected`, 1 row                                                                                |
 | AC-03.6     | `new_wallet_validation_test.dart`                                       | A        | `-1`, `-0`, ` -5` → `negative`; `0` valid                                                                                                       |
 | MSG-16      | `test/core/l10n/message_id_test.dart`                                   | B1       | `messageText(en, MessageId.msg16) == loc.unknownError` (en, ar)                                                                                 |
-| MSG-16      | `create_wallet_flow_test.dart`                                          | B2       | store throws → the MSG-16 text is shown; the exception text is not                                                                              |
+| MSG-16      | `add_wallet_sheet_test.dart` (rewrite of #17)                           | B2       | store `create` throws → sheet stays open, SnackBar shows `messageText(loc, MessageId.msg16)`; the exception text is not shown (moved from the flow test, P-29) |
 | P-25        | `wallet_controller_test.dart` (adapter)                                 | B2       | opening 0 → `openingBalanceMinor` null; opening 150 → 150 |
+| P-31        | `wallet_controller_test.dart`                                           | B2       | store-fed: emits mapped `WalletModel` (kind → type/icon); signed out → `AsyncError` (type not asserted) |
 | P-14        | `create_wallet_usecase_test.dart`                                       | B1       | two concurrent creates "Cash" / "cash" → one `WalletCreated`, one `WalletRejected(duplicateName)`, 1 row |
 | Q18         | `test/core/providers/database_providers_test.dart`                      | A        | uid A → B: A closed, B's file opened; after sign-out a write throws; the file still exists; same-uid re-sign-in waits for the pending close     |
 | 04 §4 Clock | `test/data/time/system_clock_test.dart`                                 | A        | now = local 23:30 on 2026-11-30 → `LocalDate(2026, 11, 30)` (no UTC shift)                                                                      |
@@ -109,12 +129,15 @@ Counts verified against the files 2026-12-03 [D] (the earlier table said 14 / ~6
 | `wallet_edit_sheet_test.dart` | #19 (no `0/50` counter, `WALLET NAME`, close icon) — 1 | harness passes `wallet:` (P-8) | move into `add_wallet_sheet_test.dart` without `wallet:`; delete the file → B2b |
 | `wallets_overview_view_test.dart` | #9, #11 — 2 | edit `onTap` removed (P-8) | delete → B2a; #10 stays |
 | `add_wallet_sheet_test.dart` | "edit sheet enables Save when only the type changes", "edit mode changing only the opening balance enables Save", "in edit mode … clearing the balance field …" — 3 | P-8 | delete → B2a |
-| `add_wallet_sheet_test.dart` | harness `walletToEdit` / `wallet: walletToEdit`; #14–#17, "add sheet saves the selected type", "12.345 JOD", "empty balance field saves nulls", "invalid balance text keeps Save disabled" | P-8 harness; P-4, P-5, use case replaces `addWallet`; empty balance invalid (AC-03.2) | rewrite → B2b |
+| `add_wallet_sheet_test.dart` | harness `walletToEdit` / `wallet: walletToEdit` → real `ProviderScope` (P-30); #14 → AC-03.2; #15 → AC-03.5; #16 → AC-03.1 sheet level; #17 → MSG-16; "saves the selected type" → `WalletKind.bank`; "12.345 JOD" → `Money(12345, jod)` + AC-03.3; "empty balance field saves nulls" → AC-03.2 balance required; "invalid balance text keeps Save disabled" → `invalidAmount` / `amountNegative` after Save (P-27); new: P-14 pending, P-26 no icon picker | P-8 harness; P-4, P-5, P-27, P-28; use case replaces `addWallet` | rewrite → B2b |
 | `wallet_controller_test.dart` | updateWallet ×2, deleteWallet ×2 — 4 | P-8 | delete → B2a |
-| `wallet_controller_test.dart` | 3 remaining (emits, notAuthenticated, addWallet) | P-3 store-fed | rewrite → B2b |
+| `wallet_controller_test.dart` | emits, notAuthenticated — 2 | P-3 store-fed | rewrite → B2b (P-25, P-31) |
+| `wallet_controller_test.dart` | addWallet — 1 | P-31 (`addWallet` removed) | delete → B2b contract commit (G-10) |
+| `transaction_details_test`, `add_transaction_bottom_sheet_test`, `wallets_overview_provider_test`, `wallets_overview_view_test` | subclass `WalletController`, override `build()` | — | unchanged; constraint P-31 |
 | `build_wallets_overview_usecase_test.dart` #17–#20 | — | assert `balanceMinor` only | unchanged |
 
 B2a total: 21 deletions → expected suite 585 pass (code still present, C3).
+B2b: `create_wallet_flow_test.dart` is not created (AC-03.1 flow → B3, MSG-16 → `add_wallet_sheet_test` #17).
 
 ### Exemplars
 - A: `test/data/drift/unit_of_work_test.dart` (`openInMemory`, `DriftUnitOfWork`, `tearDown` close).
@@ -125,7 +148,8 @@ B2a total: 21 deletions → expected suite 585 pass (code still present, C3).
 |---|---|---|
 | 0 | −100 | −230 |
 | A | +250 | +300 |
-| B | +200 / −150 | +250 / −150 |
+| B | +250 / −200 | +350 / −200 |
+| B3 | +40 | +60 |
 
 ### Verified facts (2026-11-30)
 | # | Result | Used in |
