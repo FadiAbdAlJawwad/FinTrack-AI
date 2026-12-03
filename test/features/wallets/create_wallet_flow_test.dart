@@ -29,11 +29,14 @@ class PassThroughUnitOfWork implements UnitOfWork {
 }
 
 class FakeWalletStore implements WalletStore {
+  int createCalls = 0;
+
   @override
   Future<List<String>> activeNames() async => [];
 
   @override
   Future<void> create(Wallet wallet) async {
+    createCalls++;
     throw StateError('db-secret-failure-detail');
   }
 
@@ -99,6 +102,8 @@ void main() {
       final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
       await tester.tap(saveButton);
       await tester.pumpAndSettle();
+
+      expect(fakeStore.createCalls, 1);
 
       final loc = lookupAppLocalizations(const Locale('en'));
       final expectedMsg = messageText(loc, MessageId.msg16);

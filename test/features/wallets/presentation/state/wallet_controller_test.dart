@@ -4,39 +4,15 @@ import 'package:fin_track_ai/data/drift/database_factory.dart';
 import 'package:fin_track_ai/data/drift/drift_unit_of_work.dart';
 import 'package:fin_track_ai/data/drift/wallets_writer.dart';
 import 'package:fin_track_ai/domain/time/local_date.dart';
-import 'package:fin_track_ai/features/auth/domain/models/user_model.dart';
-import 'package:fin_track_ai/features/auth/presentation/state/auth_controller.dart';
 import 'package:fin_track_ai/features/currency/domain/models/app_currency.dart';
-import 'package:fin_track_ai/features/wallets/data/repositories/firestore_wallet_repository.dart';
 import 'package:fin_track_ai/features/wallets/domain/models/wallet_model.dart';
-import 'package:fin_track_ai/features/wallets/domain/repositories/wallet_repository.dart';
 import 'package:fin_track_ai/features/wallets/presentation/state/wallet_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-class FakeWalletRepo implements WalletRepository {
-  @override
-  Future<String> addWallet(WalletModel wallet) async => 'id';
-  @override
-  Future<void> deleteWallet(String id) async {}
-  @override
-  Stream<List<WalletModel>> getWalletsStream() => Stream.value([
-    const WalletModel(id: 'legacy', name: 'Legacy Cash', icon: 'payments'),
-  ]);
-  @override
-  Future<void> upsertWallet(String id, WalletModel wallet) async {}
-}
-
-ProviderContainer makeContainer({
-  AppDatabase? db,
-  UserModel? user = const UserModel(uid: 'u1', email: 'a@b.c', fullName: 'A B'),
-}) {
+ProviderContainer makeContainer({AppDatabase? db}) {
   final container = ProviderContainer(
-    overrides: [
-      databaseProvider.overrideWith((ref) async => db),
-      currentUserProvider.overrideWithValue(user),
-      walletRepositoryProvider.overrideWithValue(FakeWalletRepo()),
-    ],
+    overrides: [databaseProvider.overrideWith((ref) async => db)],
   );
   addTearDown(container.dispose);
   return container;
@@ -169,7 +145,7 @@ void main() {
     );
 
     test('P-31: signed out (databaseProvider → null) → AsyncError', () async {
-      final container = makeContainer(db: null, user: null);
+      final container = makeContainer(db: null);
       container.listen(walletControllerProvider, (_, _) {});
 
       await expectLater(

@@ -13,14 +13,9 @@ import 'package:fin_track_ai/domain/persistence/unit_of_work.dart';
 import 'package:fin_track_ai/domain/time/local_date.dart';
 import 'package:fin_track_ai/domain/wallets/wallet.dart';
 import 'package:fin_track_ai/domain/wallets/wallet_store.dart';
-import 'package:fin_track_ai/features/auth/domain/models/user_model.dart';
-import 'package:fin_track_ai/features/auth/presentation/state/auth_controller.dart';
 import 'package:fin_track_ai/features/transactions/data/repositories/firestore_transaction_repository.dart';
 import 'package:fin_track_ai/features/transactions/domain/models/transaction_model.dart';
 import 'package:fin_track_ai/features/transactions/domain/repositories/transaction_repository.dart';
-import 'package:fin_track_ai/features/wallets/data/repositories/firestore_wallet_repository.dart';
-import 'package:fin_track_ai/features/wallets/domain/models/wallet_model.dart';
-import 'package:fin_track_ai/features/wallets/domain/repositories/wallet_repository.dart';
 import 'package:fin_track_ai/features/wallets/presentation/widgets/add_wallet_sheet.dart';
 import 'package:fin_track_ai/features/wallets/presentation/widgets/wallet_icon_selector.dart';
 import 'package:fin_track_ai/l10n/app_localizations.dart';
@@ -31,17 +26,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 class FixedTxRepository extends Fake implements TransactionRepository {
   @override
   Stream<List<TransactionModel>> getTransactionsStream() => Stream.value([]);
-}
-
-class FakeWalletRepo implements WalletRepository {
-  @override
-  Future<String> addWallet(WalletModel wallet) async => 'id_123';
-  @override
-  Future<void> deleteWallet(String id) async {}
-  @override
-  Stream<List<WalletModel>> getWalletsStream() => Stream.value([]);
-  @override
-  Future<void> upsertWallet(String id, WalletModel wallet) async {}
 }
 
 class PassThroughUnitOfWork implements UnitOfWork {
@@ -74,12 +58,8 @@ class FakeWalletStore implements WalletStore {
 Widget createTestApp({AppDatabase? db, WalletStore? fakeStore}) {
   return ProviderScope(
     overrides: [
-      currentUserProvider.overrideWithValue(
-        const UserModel(uid: 'u1', email: 'a@b.c', fullName: 'A B'),
-      ),
-      walletRepositoryProvider.overrideWithValue(FakeWalletRepo()),
       transactionRepositoryProvider.overrideWithValue(FixedTxRepository()),
-      if (db != null) databaseProvider.overrideWith((ref) async => db),
+      databaseProvider.overrideWith((ref) async => db),
       if (fakeStore != null) ...[
         walletStoreProvider.overrideWith((ref) async => fakeStore),
         unitOfWorkProvider.overrideWith((ref) async => PassThroughUnitOfWork()),
@@ -147,6 +127,13 @@ void main() {
 
         final loc = lookupAppLocalizations(const Locale('en'));
         expect(find.text(loc.walletFieldRequired), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(TextField).at(1),
+            matching: find.text(loc.walletFieldRequired),
+          ),
+          findsOneWidget,
+        );
 
         final count = await db.select(db.wallets).get();
         expect(count, isEmpty);
@@ -310,6 +297,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        expect(tester.widget<ElevatedButton>(saveButton).onPressed, isNotNull);
         await tester.tap(saveButton);
         await tester.pumpAndSettle();
 
@@ -343,10 +331,13 @@ void main() {
 
         final saveButtonWidget = tester.widget<ElevatedButton>(saveButton);
         expect(saveButtonWidget.onPressed, isNull);
+        await tester.tap(saveButton, warnIfMissed: false);
+        await tester.pump();
         expect(fakeStore.createdWallets, hasLength(1));
 
         completer.complete();
         await tester.pumpAndSettle();
+        expect(fakeStore.createdWallets, hasLength(1));
       },
     );
 
@@ -371,6 +362,7 @@ void main() {
         await tester.tap(saveButton);
         await tester.pumpAndSettle();
 
+        expect(fakeStore.createdWallets, hasLength(1));
         expect(find.byType(AddWalletSheet), findsOneWidget);
 
         final loc = lookupAppLocalizations(const Locale('en'));
