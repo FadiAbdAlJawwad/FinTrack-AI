@@ -18,6 +18,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - docs: plan P-21..P-24 + legacy test table + cleanup; Q13 doc fixes (agent-routing R-04 sentence, 05 R-04); lesson 2026-12-02.
 - B2a: retired 21 tests of the removed wallet edit path and icon picker (R-04, MSE doc 24).
 - Sub-step B2b contract: added lib stubs (`walletFieldErrorText`, `createWalletUseCaseProvider`), new ARB keys (`walletFieldRequired`, `walletNameTooLong`, `amountNegative`, `amountTooManyDecimals`, `amountAboveMaximum`) with updated `openingBalanceLabel`, rewrote `add_wallet_sheet_test.dart` and `wallet_controller_test.dart` to create-only flow, added `wallet_field_error_text_test.dart`, `create_wallet_flow_test.dart`, and characterization test `dashboard_opening_balance_test.dart` (23 tests: 5 PASS, 18 FAIL).
+- Sub-step B2c implementation: implemented `walletFieldErrorText` with exhaustive switch over `WalletFieldError`, wired `createWalletUseCaseProvider` to dependencies (`unitOfWorkProvider`, `walletStoreProvider`, `domainClockProvider`, `walletIdProvider`), and updated `WalletController.build()` adapter to map Drift `Wallet` stream to `WalletModel` list per P-3/P-25/P-31. The 7 `wallet_field_error_text_test.dart` contract tests and 3 `wallet_controller_test.dart` tests pass.
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
@@ -31,7 +32,7 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - P-12 dropped; AC-03.4 = characterization test on Home income (P-23); P-25 adapter maps opening 0 → null (F-P23-2).
 
 ## Next
-- Sub-step B2 implementation (CreateWalletUseCase integration in sheet, WalletController adapter P-3/P-25, wallet_field_error_text, ARB wiring).
+- Sub-step B2d implementation (integrate CreateWalletUseCase in AddWalletSheet, remove legacy controller methods, wire error handling and ARB strings).
 
 ## Open questions   
 - MSE Q13: agent-routing line 80 vs G-10.
