@@ -41,6 +41,7 @@
 | P-23 | AC-03.4 = characterization test on `dashboardControllerProvider` (Home "Total Income"): a wallet with opening 500 and no transactions → `incomeMinor` 0. Passes on arrival; goes in the B2b contract commit. Research [D]: Home, Transactions (`period_totals_provider`) and Analytics compute income from transactions only (`calculateTotals`), none imports `wallets`. | Owner 2026-12-02 (D1 = A); characterization precedent MSE doc 21 P7. |
 | P-24 | CreateWalletResult = WalletCreated(id) \| WalletRejected(errors) (plan step 7 said Created / Invalid).                                                                                                                                                                                                                                                                                | Owner 2026-12-02.                                                                                                                                                                  |
 | P-25 | The P-3 adapter maps `openingBalance` 0 → `WalletModel.openingBalanceMinor: null`, any other value → its minor units. Keeps `add_transaction_bottom_sheet.dart:165` (`walletHasHistory`) behavior: a new wallet with opening 0 and no income does not block the first expense. Covered by a B2b adapter test. | Owner 2026-12-02 (D2 = A); finding F-P23-2. Proper fix: US-05 AC-05.6. |
+| P-26 | The create sheet drops the icon picker: domain `Wallet` has no icon; the icon comes from the kind (P-3 adapter). | Owner 2026-12-03 (D3); B2a inventory review. |
 
 ### Steps
 
@@ -100,14 +101,20 @@
 
 ### Legacy tests (B2)
 
-| Test file | Breaks because | Count [D] | Action / commit |
+Counts verified against the files 2026-12-03 [D] (the earlier table said 14 / ~6).
+
+| Test file | Tests | Breaks because | Action / commit |
 |---|---|---|---|
-| `wallet_edit_sheet_test.dart` | P-8 removes edit mode | 14 (#8–#21) | delete file → B2a retire commit |
-| `wallets_overview_view_test.dart` #9, #11 | tap opens edit | 2 | delete those tests → B2a |
-| `add_wallet_sheet_test.dart` edit-mode tests (3) | P-8 | 3 | delete → B2a |
-| `add_wallet_sheet_test.dart` #14, #15, #16, #17, "add sheet saves the selected type", "12.345 JOD", "empty balance saves nulls", "invalid balance keeps Save disabled" | P-4, P-5, use case replaces `addWallet`; empty balance now invalid (AC-03.2) | ~8 | rewrite → B2b contract commit |
-| `wallet_controller_test.dart` | P-3 store-fed; update/delete removed with P-8 | 6 | rewrite → B2b (deletion of update/delete tests → B2a) |
-| `build_wallets_overview_usecase_test.dart` #17–#20 | assert `balanceMinor` only | 0 | unchanged |
+| `wallet_edit_sheet_test.dart` | #8, #10–#18, #21 (edit/delete), #20 (icon picker) — 12 | P-8; P-26 | delete → B2a; also its 3 imports left unused (`color_manager`, `wallet_exception`, `app_currency`) |
+| `wallet_edit_sheet_test.dart` | #19 (no `0/50` counter, `WALLET NAME`, close icon) — 1 | harness passes `wallet:` (P-8) | move into `add_wallet_sheet_test.dart` without `wallet:`; delete the file → B2b |
+| `wallets_overview_view_test.dart` | #9, #11 — 2 | edit `onTap` removed (P-8) | delete → B2a; #10 stays |
+| `add_wallet_sheet_test.dart` | "edit sheet enables Save when only the type changes", "edit mode changing only the opening balance enables Save", "in edit mode … clearing the balance field …" — 3 | P-8 | delete → B2a |
+| `add_wallet_sheet_test.dart` | harness `walletToEdit` / `wallet: walletToEdit`; #14–#17, "add sheet saves the selected type", "12.345 JOD", "empty balance field saves nulls", "invalid balance text keeps Save disabled" | P-8 harness; P-4, P-5, use case replaces `addWallet`; empty balance invalid (AC-03.2) | rewrite → B2b |
+| `wallet_controller_test.dart` | updateWallet ×2, deleteWallet ×2 — 4 | P-8 | delete → B2a |
+| `wallet_controller_test.dart` | 3 remaining (emits, notAuthenticated, addWallet) | P-3 store-fed | rewrite → B2b |
+| `build_wallets_overview_usecase_test.dart` #17–#20 | — | assert `balanceMinor` only | unchanged |
+
+B2a total: 21 deletions → expected suite 585 pass (code still present, C3).
 
 ### Exemplars
 - A: `test/data/drift/unit_of_work_test.dart` (`openInMemory`, `DriftUnitOfWork`, `tearDown` close).
