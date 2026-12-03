@@ -17,9 +17,10 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - Sub-step B1 implementation: CreateWalletUseCase (validation inside UnitOfWork, id generated only for valid input) and messageText; 606 pass.
 - docs: plan P-21..P-24 + legacy test table + cleanup; Q13 doc fixes (agent-routing R-04 sentence, 05 R-04); lesson 2026-12-02.
 - B2a: retired 21 tests of the removed wallet edit path and icon picker (R-04, MSE doc 24).
-- Sub-step B2b contract: added lib stubs (`walletFieldErrorText`, `createWalletUseCaseProvider`), new ARB keys (`walletFieldRequired`, `walletNameTooLong`, `amountNegative`, `amountTooManyDecimals`, `amountAboveMaximum`) with updated `openingBalanceLabel`, rewrote `add_wallet_sheet_test.dart` and `wallet_controller_test.dart` to create-only flow, added `wallet_field_error_text_test.dart`, `create_wallet_flow_test.dart`, and characterization test `dashboard_opening_balance_test.dart` (23 tests: 5 PASS, 18 FAIL).
-- Sub-step B2c implementation: implemented `walletFieldErrorText` with exhaustive switch over `WalletFieldError`, wired `createWalletUseCaseProvider` to dependencies (`unitOfWorkProvider`, `walletStoreProvider`, `domainClockProvider`, `walletIdProvider`), and updated `WalletController.build()` adapter to map Drift `Wallet` stream to `WalletModel` list per P-3/P-25/P-31. The 7 `wallet_field_error_text_test.dart` contract tests and 3 `wallet_controller_test.dart` tests pass.
-- Sub-step B2d implementation: updated `AddWalletSheet` to create-only flow wired to `createWalletUseCaseProvider` with field-error handling and MSG-16 exception mapping (P-4, P-5, P-7, P-13, P-14, P-26, P-27, P-28); added `walletKindLabel` in `wallet_type_label.dart` (P-32); removed edit `onTap` in `wallets_overview_view.dart` (P-8); removed legacy mutation methods from `WalletController` (P-31). All 596 tests pass.
+- Sub-step B2b contract: added lib stubs (`walletFieldErrorText`, `createWalletUseCaseProvider`), new ARB keys (`walletFieldRequired`, `walletNameTooLong`, `amountNegative`, `amountTooManyDecimals`, `amountAboveMaximum`) with updated `openingBalanceLabel`, rewrote `add_wallet_sheet_test.dart` and `wallet_controller_test.dart` to create-only flow, added `wallet_field_error_text_test.dart`, `create_wallet_flow_test.dart`, and characterization test `dashboard_opening_balance_test.dart` (23 tests: 3 PASS, 20 FAIL). Amended by the owner in `e780303` (legacy `FakeWalletRepo`/`currentUserProvider` overrides dropped; MSG-16 asserts the store call; P-14 double tap; format).
+- Sub-step B2c implementation: implemented `walletFieldErrorText` with exhaustive switch over `WalletFieldError`, wired `createWalletUseCaseProvider` to dependencies (`unitOfWorkProvider`, `walletStoreProvider`, `domainClockProvider`, `walletIdProvider`), and updated `WalletController.build()` adapter to map Drift `Wallet` stream to `WalletModel` list per P-3/P-25/P-31. The 7 `wallet_field_error_text_test.dart` contract tests and 3 `wallet_controller_test.dart` tests pass. Review-checked (owner gate on a clean tree).
+- Sub-step B2d implementation: updated `AddWalletSheet` to create-only flow wired to `createWalletUseCaseProvider` with field-error handling and MSG-16 exception mapping (P-4, P-5, P-7, P-13, P-14, P-26, P-27, P-28); added `walletKindLabel` in `wallet_type_label.dart` (P-32); removed edit `onTap` in `wallets_overview_view.dart` (P-8); removed legacy mutation methods from `WalletController` (P-31). All 596 tests pass. Review-checked (owner gate on a clean tree).
+- O1 (baseline fix): `22d28c8` contract amendment drops 6 stale `cross_feature_baseline.txt` entries; `00b6e2f` removes the 6 unused cross-feature imports and their `ignore` lines (controller, sheet). Gate on a clean tree: format 0, analyze clean, 596 pass.
 
 ## Decisions made in this story
 - Scope: US-03 without AC-03.7 (B-14).
@@ -32,15 +33,21 @@ Next story: B-20 Kernel hardening (rates) (05 §7; MSE 19 Q6).
 - P-21..P-24 (B split, legacy test inventory, AC-03.4 moved to B2, result names); Q13 answered by MSE doc 24 (G-10). 
 - P-12 dropped; AC-03.4 = characterization test on Home income (P-23); P-25 adapter maps opening 0 → null (F-P23-2).
 - B2d: AddWalletSheet is create-only without pre-selection or client-side validation logic; Save is enabled whenever no save is pending and delegates validation to CreateWalletUseCase.
+- P-27..P-32 (owner D6–D11, 2026-12-03): Save enabled unless pending; field-error text + 5 ARB keys; B3 balance in wallet currency; `createWalletUseCaseProvider`; controller `build()` only; `walletKindLabel`.
+- Prompt parts (MSE doc 25, in `docs/dev/agent-routing.md`): B2 implementation split into B2c / B2d; B3 split into B3a / B3b.
 
 ## Next
-- Sub-step B3 balance in its currency (P-29).
+- B3a contract: `WalletBalance` wallet currency + wallet-currency balance; `buildWalletsOverview` without conversion; mixed-currency legacy → converted fallback (P-29).
+- B3b contract: `WalletBalanceTile` / view + AC-03.1 flow test (JOD wallet, app USD).
+- Story close: push, PR, test-count note (606 → 585 → 596 → B3), squash title per G-5.
 
 ## Open questions   
-- MSE Q13: agent-routing line 80 vs G-10.
+- MSE Q23: agent-routing template "CI fails if any file under test/ changes after that commit" vs G-10 contract amendments (Q13 answered by MSE doc 24).
 - MSE Q14: skip record re-fetch path (US-14).
 - B-08 research: M-10 seeding writes Firestore directly or local + outbox (MSE 21 Q10).
 - Moved out of B-07: S1 to B-14/B-18; S2, S5 to B-10/B-11.
 - Carried from B-02 Q2c (MSE, may block B-07 read path): domain-level failure type for `CorruptStoredValueException` if features must handle it (ADR-0001 `features → domain ← data`).
 - Carried from B-02 (MSE, before US-14): F1 no `held` → `pending` transition in ADR-0010; F2 Firestore codes outside rule 7 have no class; F3 `preferences` create is `set`, a write before first restore overwrites the other device's document.
 - MSE Q15: "Operations per collection" and "Outbox `keys` per collection" tables live only in `docs/work/B-02-plan.md` (owner approved 2026-11-22/23); ADR-0010 is accepted (D-7), so record them in an amending ADR, then delete the plan file.
+- MSE Q22: routing change: contract in Claude Code with permissions.deny, implementation with deny on test/** (evidence: B2d baseline write, lessons 2026-12-03).
+- MSE Q24: doc 25 part IDs "P-<n>a" (example P-8b) collide with decision IDs P-xx (P-29 vs P-29a); doc 25 F4 also cites 24 C4 "B2" as a part ID, so amendment 22d28c8 "contract(B-07): B2 amendment" reads as a part commit. B-07 keeps B2a..B3b.

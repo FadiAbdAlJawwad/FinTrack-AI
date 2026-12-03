@@ -1,6 +1,6 @@
 # Agent routing and executor prompt template
 
-Status: v1.2 · 2026-11-28 (format gate, reviewer calibration B-02) · Owner: Fadi Abd AlJawwad
+Status: v1.3 · 2026-12-03 (prompt parts, MSE doc 25) · Owner: Fadi Abd AlJawwad
 Source: FinTrack project Instructions (Oct–Nov 2026 trials), moved here so one file holds it. Update after every calibration task.
 
 ## Routing
@@ -32,6 +32,14 @@ Each phase runs in a **new session** that reads only the previous phase's file, 
 | 5 Review         | AC list + `AGENTS.md` + diff (`git --no-pager diff main`) only | Findings table (reviewer template)                                                                        | Owner decides and merges                                        |
 
 Too big if: more than one module, schema + logic + UI together, more than one story, or ACs that do not fit in five lines → split, or clarify the spec first.
+
+**Prompt parts.** One contract or implementation prompt covers one part. Split a part if any is true: it spans more than one layer (domain · data · presentation); it combines two of {new types and stubs, code generation, widget tests}; it creates or edits more than 4 hand-written files (generated files not counted); it adds more than 8 tests. The numbers trigger a split; they are not quotas: never merge test cases or move tests into fewer files to fit them. Limits are provisional (2026-12-03); recalibrate after three stories.
+
+The plan lists parts as `P-<n>a`, `P-<n>b`, … with layer, files, tests, depends-on, and commit subject. Order follows dependencies: domain → data → presentation. When a story adds tests of a new kind, part 1 creates the shared harness in `test/support/` and the owner approves part 1 before part 2 starts; later parts import the harness.
+
+Each part ends with: `flutter analyze` clean; its new tests fail only with the stub's not-implemented error (contract) or pass (implementation); every test that passed before still passes. The full gate is required at the last part, before push (G-4).
+
+Commits: contract parts `contract(<ID>): <part-id> <summary>`, created by the owner (G-10); implementation parts `<type>(<ID>): <part-id> <summary>`. A `contract(` commit without a part ID is an amendment.
 
 Start a new session when: the phase changes; the agent repeats an error you already corrected; context is about half full; the session has carried failed attempts for a long time.
 
