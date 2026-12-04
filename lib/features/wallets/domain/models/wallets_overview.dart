@@ -6,6 +6,13 @@ class WalletBalance {
 
   final WalletModel wallet;
   final int? balanceMinor;
+
+  /// Wallet currency (P-29); null when the wallet has no openingBalanceCurrency (D14).
+  AppCurrency? get walletCurrency => throw UnimplementedError('B3a');
+
+  /// Opening + income - expense in the wallet currency, no conversion (P-29).
+  /// Null when walletCurrency is null (D14) or any of the wallet's transactions is in another currency (D13, I-03).
+  int? get walletCurrencyBalanceMinor => throw UnimplementedError('B3a');
 }
 
 class WalletsOverview {
