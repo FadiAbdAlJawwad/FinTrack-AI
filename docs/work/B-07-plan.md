@@ -96,7 +96,7 @@
 | ID          | Test file                                                               | Sub-step | Assertion                                                                                                                                       |
 |-------------|-------------------------------------------------------------------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------------|
 | AC-03.1     | `test/data/drift/drift_wallet_store_test.dart`                          | A        | create in `run` → `watchActive` emits the wallet, `Money(50000, ILS)`; one outbox row                                                           |
-| AC-03.1     | `test/features/wallets/create_wallet_flow_test.dart` (widget)           | B3       | JOD wallet, app currency USD: fill 4 fields, save → the list shows the wallet with its balance formatted in JOD                                 |
+| AC-03.1     | `test/features/wallets/create_wallet_flow_test.dart` #27 (view)         | B3b      | `walletsOverviewProvider` injected: JOD wallet, app USD, rate set → tile shows `formatMoney(500000, jod)`, not USD. Not an end-to-end create flow |
 | AC-03.1     | `add_wallet_sheet_test.dart` (rewrite of #16)                           | B2       | valid 4 fields, Save → store holds one wallet (trimmed name, kind, `Money`); sheet closes                                                       |
 | AC-03.2     | `add_wallet_sheet_test.dart` (rewrite of #14, "empty balance")          | B2       | all empty, Save → `walletFieldRequired` under 4 fields, 0 rows; only balance empty → error under balance only                                  |
 | AC-03.3/5/6 | `add_wallet_sheet_test.dart` (rewrites)                                 | B2       | JOD `1.2345` → `amountTooManyDecimals`; active "Cash" + " cAsH " → `walletNameExists`; `-5` → `amountNegative`; `12.345.67` → `invalidAmount` |
@@ -140,14 +140,14 @@ B2a total: 21 deletions → expected suite 585 pass (code still present, C3).
 B2b: `create_wallet_flow_test.dart` holds a MSG-16 flow test (l.109); MSG-16 is also asserted in `add_wallet_sheet_test.dart` #17 (l.345). The AC-03.1 flow test joins the flow file in B3b.
 ### Parts (MSE doc 25)
 
-| Part | Kind            | Scope                                                                                                                                           | Commit               |
-|------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
-| B2a  | retire          | 21 legacy tests of the edit path and icon picker                                                                                                | `f1455e0`            |
-| B2b  | contract        | stubs, ARB, 23 tests; amendments `e780303`, `22d28c8` (baseline)                                                                                | `b1a5c7c`            |
-| B2c  | impl            | `walletFieldErrorText`, `createWalletUseCaseProvider`, controller adapter (P-3, P-25, P-31)                                                     | `d40b155`            |
-| B2d  | impl            | create-only sheet, overview `onTap`, `walletKindLabel`, controller methods removed                                                              | `7573116`, `00b6e2f` |
-| B3a  | contract → impl | `wallets_overview.dart`, `build_wallets_overview_usecase.dart`; unit tests: wallet-currency balance, mixed-currency fallback; #17–#20 unchanged | —                    |
-| B3b  | contract → impl | `wallet_balance_tile.dart`, `wallets_overview_view.dart`; AC-03.1 flow test                                                                     | —                    |
+| Part | Kind            | Scope                                                                                                                                                   | Depends on         | Commit                           |
+|------|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|----------------------------------|
+| B2a  | retire          | 21 legacy tests of the edit path and icon picker                                                                                                        | B1                 | `f1455e0`                        |
+| B2b  | contract        | stubs, ARB, 23 tests; amendments `e780303`, `22d28c8` (baseline)                                                                                        | B2a                | `b1a5c7c`                        |
+| B2c  | impl            | `walletFieldErrorText`, `createWalletUseCaseProvider`, controller adapter (P-3, P-25, P-31)                                                             | B2b                | `d40b155`                        |
+| B2d  | impl            | create-only sheet, overview `onTap`, `walletKindLabel`, controller methods removed                                                                      | B2c                | `7573116`, `00b6e2f`             |
+| B3a  | contract → impl | `wallets_overview.dart`, `build_wallets_overview_usecase.dart`; unit tests #21–#26: wallet-currency balance, mixed-currency fallback; #17–#20 unchanged | B2c (P-25 adapter) | `2ec5ffe` → `065388a`            |
+| B3b  | contract → impl | `wallets_overview_view.dart` per-wallet tile call site only (tile unchanged); view test #27; amendment `30c310d` (scoped negative finder)               | B3a                | `6041f5c`, `30c310d` → `dc6cdaf` |
 
 B2a and B2b predate doc 25 (B2b: 23 tests in one prompt); B2b was accepted, so it is not re-run split (doc 25 F5). Part IDs keep the B<n><x> names (MSE Q24).
 Rule (lesson 2026-12-03): a part that removes a cross-feature import removes its `cross_feature_baseline.txt` line in the contract commit.
@@ -194,6 +194,7 @@ Rule (lesson 2026-12-03): a part that removes a cross-feature import removes its
 | Q2c, Q14, Q15 | unchanged |
 | Q13 | Answered by MSE doc 24 (G-10 wins): P-22 |
 | B-09 | BR-04 test on the SQL wallet-balance aggregate (R-01): opening counted in balance, never in income totals (P-12 dropped) |
+| F2 (MSE) | `formatMoney` (`lib/features/currency/presentation/utils/money_format.dart`, not `lib/core`) calls `NumberFormat.currency` without `locale` → follows `Intl.defaultLocale`; may show Arabic-Indic digits in the ar UI against BR-30 [I, unverified]. Outside B-07; open question, no decision here |
 | US-05 | `walletHasHistory` (`add_transaction_bottom_sheet.dart:165`) depends on `openingBalanceMinor != null`; P-25 is a stopgap until AC-05.6 |
 
 ### RQ-1: Legacy wallet path
