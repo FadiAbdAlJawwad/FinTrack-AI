@@ -58,14 +58,20 @@ class WalletsOverviewView extends StatelessWidget {
               final showSubtitle =
                   name.trim().toLowerCase() != typeName.trim().toLowerCase();
 
+              final balanceMinor =
+                  wb.walletCurrencyBalanceMinor ?? wb.balanceMinor;
+              final currency = wb.walletCurrencyBalanceMinor != null
+                  ? wb.walletCurrency!
+                  : overview.currency;
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: WalletBalanceTile(
                   title: name,
                   subtitle: showSubtitle ? typeName : null,
                   icon: icon,
-                  balanceMinor: wb.balanceMinor,
-                  currency: overview.currency,
+                  balanceMinor: balanceMinor,
+                  currency: currency,
                 ),
               );
             }),
