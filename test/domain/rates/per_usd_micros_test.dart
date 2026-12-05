@@ -182,5 +182,47 @@ void main() {
         equals(ParsedRate(PerUsdMicros(1000000))),
       );
     });
+
+    test('I-28 #8 "-1" is nonPositive', () {
+      expect(
+        PerUsdMicros.parse('-1'),
+        equals(const InvalidRate(RateError.nonPositive)),
+      );
+    });
+
+    test('I-28 #9 "-0" is nonPositive', () {
+      expect(
+        PerUsdMicros.parse('-0'),
+        equals(const InvalidRate(RateError.nonPositive)),
+      );
+    });
+
+    test('I-28 #10 "-.5" is nonPositive', () {
+      expect(
+        PerUsdMicros.parse('-.5'),
+        equals(const InvalidRate(RateError.nonPositive)),
+      );
+    });
+
+    test('I-28 #11 "-" alone is malformed', () {
+      expect(
+        PerUsdMicros.parse('-'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+
+    test('I-28 #12 "-." is malformed', () {
+      expect(
+        PerUsdMicros.parse('-.'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+
+    test('I-28 #13 "- 1" (inner space) is malformed', () {
+      expect(
+        PerUsdMicros.parse('- 1'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
   });
 }
