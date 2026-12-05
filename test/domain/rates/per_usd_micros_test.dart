@@ -36,7 +36,7 @@ void main() {
     },
   );
 
-  test('ADR-0007 text with more than 13 integer digits rejected', () {
+  test('ADR-0009 text with more than 9 integer digits rejected (tooManyIntegerDigits)', () {
     expect(
       PerUsdMicros.parse('12345678901234.0'),
       equals(const InvalidRate(RateError.tooManyIntegerDigits)),
@@ -49,70 +49,70 @@ void main() {
     expect(PerUsdMicros.parse('0.3'), equals(ParsedRate(PerUsdMicros(300000))));
   });
 
-  test('ADR-0007 parse "1000000" returns maxPerUsdMicros', () {
+  test('ADR-0009 parse "1000000" returns maxPerUsdMicros', () {
     expect(
       PerUsdMicros.parse('1000000'),
       equals(ParsedRate(PerUsdMicros(1000000000000))),
     );
   });
 
-  test('ADR-0007 parse "999999.9999995" rounds up to maxPerUsdMicros', () {
+  test('ADR-0009 parse "999999.9999995" rounds up to maxPerUsdMicros', () {
     expect(
       PerUsdMicros.parse('999999.9999995'),
       equals(ParsedRate(PerUsdMicros(1000000000000))),
     );
   });
 
-  test('ADR-0007 parse "1000000.0000005" rounds up above maxPerUsdMicros (outOfRange)', () {
+  test('ADR-0009 parse "1000000.0000005" rounds up above maxPerUsdMicros (outOfRange)', () {
     expect(
       PerUsdMicros.parse('1000000.0000005'),
       equals(const InvalidRate(RateError.outOfRange)),
     );
   });
 
-  test('ADR-0007 parse "1000000.000001" returns outOfRange', () {
+  test('ADR-0009 parse "1000000.000001" returns outOfRange', () {
     expect(
       PerUsdMicros.parse('1000000.000001'),
       equals(const InvalidRate(RateError.outOfRange)),
     );
   });
 
-  test('ADR-0007 parse "999999999" returns outOfRange', () {
+  test('ADR-0009 parse "999999999" returns outOfRange', () {
     expect(
       PerUsdMicros.parse('999999999'),
       equals(const InvalidRate(RateError.outOfRange)),
     );
   });
 
-  test('ADR-0007 parse "1234567890" returns tooManyIntegerDigits', () {
+  test('ADR-0009 parse "1234567890" returns tooManyIntegerDigits', () {
     expect(
       PerUsdMicros.parse('1234567890'),
       equals(const InvalidRate(RateError.tooManyIntegerDigits)),
     );
   });
 
-  test('ADR-0007 parse "0000000001" with leading zeros returns 1000000', () {
+  test('ADR-0009 parse "0000000001" with leading zeros returns 1000000', () {
     expect(
       PerUsdMicros.parse('0000000001'),
       equals(ParsedRate(PerUsdMicros(1000000))),
     );
   });
 
-  test('ADR-0007 parse "0.0000005" rounds up to 1', () {
+  test('ADR-0009 parse "0.0000005" rounds up to 1', () {
     expect(
       PerUsdMicros.parse('0.0000005'),
       equals(ParsedRate(PerUsdMicros(1))),
     );
   });
 
-  test('ADR-0007 parse "0.00000049999" rounds down to 0 (nonPositive)', () {
+  test('ADR-0009 parse "0.00000049999" rounds down to 0 (nonPositive)', () {
     expect(
       PerUsdMicros.parse('0.00000049999'),
       equals(const InvalidRate(RateError.nonPositive)),
     );
   });
 
-  test('ADR-0007 parse "0.0000004" rounds down to 0 (nonPositive)', () {
+  test('ADR-0009 parse "0.0000004" rounds down to 0 (nonPositive)', () {
     expect(
       PerUsdMicros.parse('0.0000004'),
       equals(const InvalidRate(RateError.nonPositive)),
@@ -126,10 +126,61 @@ void main() {
     );
   });
 
-  test('ADR-0007 PerUsdMicros.parse rejects single dot as malformed', () {
+  test('I-28 PerUsdMicros.parse rejects single dot as malformed', () {
     expect(
       PerUsdMicros.parse('.'),
       equals(const InvalidRate(RateError.malformed)),
     );
+  });
+
+  group('I-28 rate text', () {
+    test('I-28 #1 surrounding spaces are trimmed (" 1.5 " -> 1500000)', () {
+      expect(
+        PerUsdMicros.parse(' 1.5 '),
+        equals(ParsedRate(PerUsdMicros(1500000))),
+      );
+    });
+
+    test('I-28 #2 tab and newline are trimmed', () {
+      expect(
+        PerUsdMicros.parse('\t1.5\n'),
+        equals(ParsedRate(PerUsdMicros(1500000))),
+      );
+    });
+
+    test('I-28 #3 Unicode whitespace U+00A0 is trimmed', () {
+      expect(
+        PerUsdMicros.parse('\u00A01.5'),
+        equals(ParsedRate(PerUsdMicros(1500000))),
+      );
+    });
+
+    test('I-28 #4 empty text is empty', () {
+      expect(
+        PerUsdMicros.parse(''),
+        equals(const InvalidRate(RateError.empty)),
+      );
+    });
+
+    test('I-28 #5 whitespace-only text is empty', () {
+      expect(
+        PerUsdMicros.parse('   '),
+        equals(const InvalidRate(RateError.empty)),
+      );
+    });
+
+    test('I-28 #6 ".5" parses as 0.5', () {
+      expect(
+        PerUsdMicros.parse('.5'),
+        equals(ParsedRate(PerUsdMicros(500000))),
+      );
+    });
+
+    test('I-28 #7 "1." parses as 1', () {
+      expect(
+        PerUsdMicros.parse('1.'),
+        equals(ParsedRate(PerUsdMicros(1000000))),
+      );
+    });
   });
 }
