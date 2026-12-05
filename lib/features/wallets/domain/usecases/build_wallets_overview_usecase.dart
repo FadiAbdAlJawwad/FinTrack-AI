@@ -79,18 +79,35 @@ WalletsOverview buildWalletsOverview({
   bool totalHasNull = false;
 
   for (final wallet in sortedWallets) {
-    int? balanceMinor;
-    if (wallet.id == null) {
-      balanceMinor = getBalanceMinor([], wallet: wallet);
-    } else {
-      balanceMinor = getBalanceMinor(
-        transactionsByWallet[wallet.id!]!,
-        wallet: wallet,
-      );
+    final txs = wallet.id == null
+        ? <TransactionModel>[]
+        : transactionsByWallet[wallet.id!]!;
+
+    final balanceMinor = getBalanceMinor(txs, wallet: wallet);
+
+    final walletCurrency = wallet.openingBalanceCurrency;
+    int? walletCurrencyBalanceMinor;
+    if (walletCurrency != null) {
+      if (!txs.any((tx) => tx.currency != walletCurrency)) {
+        var net = wallet.openingBalanceMinor ?? 0;
+        for (final tx in txs) {
+          if (tx.type == TransactionType.income) {
+            net += tx.amountMinor;
+          } else {
+            net -= tx.amountMinor;
+          }
+        }
+        walletCurrencyBalanceMinor = net;
+      }
     }
 
     walletBalances.add(
-      WalletBalance(wallet: wallet, balanceMinor: balanceMinor),
+      WalletBalance(
+        wallet: wallet,
+        balanceMinor: balanceMinor,
+        walletCurrency: walletCurrency,
+        walletCurrencyBalanceMinor: walletCurrencyBalanceMinor,
+      ),
     );
 
     if (balanceMinor == null) {

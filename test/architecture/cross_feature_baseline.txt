@@ -81,17 +81,11 @@ lib/features/wallets/domain/usecases/check_sufficient_balance_usecase.dart -> li
 lib/features/wallets/domain/usecases/check_sufficient_balance_usecase.dart -> lib/features/transactions/domain/models/transaction_model.dart
 lib/features/wallets/domain/usecases/wallet_has_transactions.dart -> lib/features/transactions/domain/models/transaction_model.dart
 lib/features/wallets/presentation/screens/wallets_screen.dart -> lib/features/transactions/presentation/utils/error_message.dart
-lib/features/wallets/presentation/state/wallet_controller.dart -> lib/features/auth/presentation/state/auth_controller.dart
 lib/features/wallets/presentation/state/wallets_overview_provider.dart -> lib/features/currency/data/services/exchange_rate_service.dart
 lib/features/wallets/presentation/state/wallets_overview_provider.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/wallets/presentation/state/wallets_overview_provider.dart -> lib/features/currency/presentation/state/currency_controller.dart
 lib/features/wallets/presentation/state/wallets_overview_provider.dart -> lib/features/transactions/presentation/state/transaction_controller.dart
 lib/features/wallets/presentation/widgets/add_wallet_sheet.dart -> lib/features/currency/domain/models/app_currency.dart
-lib/features/wallets/presentation/widgets/add_wallet_sheet.dart -> lib/features/currency/domain/usecases/money.dart
-lib/features/wallets/presentation/widgets/add_wallet_sheet.dart -> lib/features/currency/presentation/state/currency_controller.dart
-lib/features/wallets/presentation/widgets/add_wallet_sheet.dart -> lib/features/transactions/domain/transaction_limits.dart
-lib/features/wallets/presentation/widgets/add_wallet_sheet.dart -> lib/features/transactions/presentation/state/transaction_controller.dart
-lib/features/wallets/presentation/widgets/add_wallet_sheet.dart -> lib/features/transactions/presentation/utils/error_message.dart
 lib/features/wallets/presentation/widgets/wallet_balance_tile.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/wallets/presentation/widgets/wallet_balance_tile.dart -> lib/features/currency/presentation/utils/money_format.dart
 lib/features/wallets/presentation/widgets/wallets_overview_view.dart -> lib/features/transactions/domain/transaction_limits.dart

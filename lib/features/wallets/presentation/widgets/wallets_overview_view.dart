@@ -8,7 +8,6 @@ import '../../domain/models/wallets_overview.dart';
 import '../utils/wallet_display_name.dart';
 import '../utils/wallet_icon.dart';
 import '../utils/wallet_type_label.dart';
-import 'add_wallet_sheet.dart';
 import 'wallet_balance_tile.dart';
 import 'wallets_total_card.dart';
 
@@ -59,15 +58,20 @@ class WalletsOverviewView extends StatelessWidget {
               final showSubtitle =
                   name.trim().toLowerCase() != typeName.trim().toLowerCase();
 
+              final balanceMinor =
+                  wb.walletCurrencyBalanceMinor ?? wb.balanceMinor;
+              final currency = wb.walletCurrencyBalanceMinor != null
+                  ? wb.walletCurrency!
+                  : overview.currency;
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: WalletBalanceTile(
                   title: name,
                   subtitle: showSubtitle ? typeName : null,
                   icon: icon,
-                  balanceMinor: wb.balanceMinor,
-                  currency: overview.currency,
-                  onTap: () => showAddWalletSheet(context, wallet: wb.wallet),
+                  balanceMinor: balanceMinor,
+                  currency: currency,
                 ),
               );
             }),

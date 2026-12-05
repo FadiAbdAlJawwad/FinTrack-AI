@@ -176,7 +176,7 @@
   "walletsUnassigned": "Unassigned transactions",
   "walletsEmpty": "No wallets yet. Tap + to add one.",
   "addWalletTitle": "Add Wallet",
-  "openingBalanceLabel": "OPENING BALANCE (OPTIONAL)",
+  "openingBalanceLabel": "OPENING BALANCE",
   "editWalletTitle": "Edit Wallet",
   "saveWallet": "Save Changes",
   "deleteWallet": "Delete Wallet",
@@ -213,5 +213,10 @@
   "walletTypeLabel": "WALLET TYPE",
   "walletTypeEWallet": "E-Wallet",
   "invalidAmount": "Invalid amount",
+  "walletFieldRequired": "This field is required",
+  "walletNameTooLong": "Name is too long",
+  "amountNegative": "Amount cannot be negative",
+  "amountTooManyDecimals": "Too many decimal places for this currency",
+  "amountAboveMaximum": "Amount is too large",
   "insufficientBalance": "Insufficient balance"
 }

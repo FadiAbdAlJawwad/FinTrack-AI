@@ -501,5 +501,161 @@ void main() {
         expect(overview.totalMinor, isNull);
       },
     );
+
+    test('21. AC-03.1 #21: JOD wallet, opening 500000, no transactions, target USD -> walletCurrency jod, walletCurrencyBalanceMinor 500000', () {
+      final wallets = [
+        const WalletModel(
+          id: 'w1',
+          name: 'W1',
+          icon: 'wallet',
+          openingBalanceMinor: 500000,
+          openingBalanceCurrency: AppCurrency.jod,
+        ),
+      ];
+
+      final overview = buildWalletsOverview(
+        wallets: wallets,
+        transactions: [],
+        target: AppCurrency.usd,
+        rateBetween: noRate,
+      );
+
+      final wb = overview.wallets.firstWhere((wb) => wb.wallet.id == 'w1');
+      expect(wb.walletCurrency, AppCurrency.jod);
+      expect(wb.walletCurrencyBalanceMinor, 500000);
+    });
+
+    test('22. P-29 #22: JOD wallet, opening 500000 + income 20000 JOD + expense 5000 JOD, target USD -> walletCurrencyBalanceMinor 515000 (no conversion)', () {
+      final wallets = [
+        const WalletModel(
+          id: 'w1',
+          name: 'W1',
+          icon: 'wallet',
+          openingBalanceMinor: 500000,
+          openingBalanceCurrency: AppCurrency.jod,
+        ),
+      ];
+      final transactions = [
+        tx('w1', TransactionType.income, 20000, AppCurrency.jod),
+        tx('w1', TransactionType.expense, 5000, AppCurrency.jod),
+      ];
+
+      final overview = buildWalletsOverview(
+        wallets: wallets,
+        transactions: transactions,
+        target: AppCurrency.usd,
+        rateBetween: (from, to) {
+          if (from == AppCurrency.jod && to == AppCurrency.usd) return 1.41;
+          if (from == to) return 1.0;
+          throw Exception('No rate available');
+        },
+      );
+
+      final wb = overview.wallets.firstWhere((wb) => wb.wallet.id == 'w1');
+      expect(wb.walletCurrencyBalanceMinor, 515000);
+    });
+
+    test('23. P-29 D13 #23: JOD wallet, opening 100000 + income 500 USD (legacy, breaks I-03) -> walletCurrency jod, walletCurrencyBalanceMinor null, balanceMinor not null', () {
+      final wallets = [
+        const WalletModel(
+          id: 'w1',
+          name: 'W1',
+          icon: 'wallet',
+          openingBalanceMinor: 100000,
+          openingBalanceCurrency: AppCurrency.jod,
+        ),
+      ];
+      final transactions = [
+        tx('w1', TransactionType.income, 500, AppCurrency.usd),
+      ];
+
+      final overview = buildWalletsOverview(
+        wallets: wallets,
+        transactions: transactions,
+        target: AppCurrency.usd,
+        rateBetween: (from, to) {
+          if (from == AppCurrency.jod && to == AppCurrency.usd) return 1.41;
+          if (from == to) return 1.0;
+          throw Exception('No rate available');
+        },
+      );
+
+      final wb = overview.wallets.firstWhere((wb) => wb.wallet.id == 'w1');
+      expect(wb.walletCurrency, AppCurrency.jod);
+      expect(wb.walletCurrencyBalanceMinor, isNull);
+      expect(wb.balanceMinor, isNotNull);
+    });
+
+    test('24. AC-10.5 #24: no rate JOD->USD -> balanceMinor null, walletCurrencyBalanceMinor 515000', () {
+      final wallets = [
+        const WalletModel(
+          id: 'w1',
+          name: 'W1',
+          icon: 'wallet',
+          openingBalanceMinor: 500000,
+          openingBalanceCurrency: AppCurrency.jod,
+        ),
+      ];
+      final transactions = [
+        tx('w1', TransactionType.income, 20000, AppCurrency.jod),
+        tx('w1', TransactionType.expense, 5000, AppCurrency.jod),
+      ];
+
+      final overview = buildWalletsOverview(
+        wallets: wallets,
+        transactions: transactions,
+        target: AppCurrency.usd,
+        rateBetween: noRate,
+      );
+
+      final wb = overview.wallets.firstWhere((wb) => wb.wallet.id == 'w1');
+      expect(wb.balanceMinor, isNull);
+      expect(wb.walletCurrencyBalanceMinor, 515000);
+    });
+
+    test('25. P-29 D14 #25: wallet without openingBalanceCurrency, income 500 USD -> walletCurrency null, walletCurrencyBalanceMinor null', () {
+      final wallets = [w('w1', 'W1')];
+      final transactions = [
+        tx('w1', TransactionType.income, 500, AppCurrency.usd),
+      ];
+
+      final overview = buildWalletsOverview(
+        wallets: wallets,
+        transactions: transactions,
+        target: AppCurrency.usd,
+        rateBetween: noRate,
+      );
+
+      final wb = overview.wallets.firstWhere((wb) => wb.wallet.id == 'w1');
+      expect(wb.walletCurrency, isNull);
+      expect(wb.walletCurrencyBalanceMinor, isNull);
+    });
+
+    test('26. P-25 #26: JOD wallet, openingBalanceMinor null, openingBalanceCurrency jod, income 3000 JOD + expense 1000 JOD -> walletCurrency jod, walletCurrencyBalanceMinor 2000', () {
+      final wallets = [
+        const WalletModel(
+          id: 'w1',
+          name: 'W1',
+          icon: 'wallet',
+          openingBalanceMinor: null,
+          openingBalanceCurrency: AppCurrency.jod,
+        ),
+      ];
+      final transactions = [
+        tx('w1', TransactionType.income, 3000, AppCurrency.jod),
+        tx('w1', TransactionType.expense, 1000, AppCurrency.jod),
+      ];
+
+      final overview = buildWalletsOverview(
+        wallets: wallets,
+        transactions: transactions,
+        target: AppCurrency.usd,
+        rateBetween: noRate,
+      );
+
+      final wb = overview.wallets.firstWhere((wb) => wb.wallet.id == 'w1');
+      expect(wb.walletCurrency, AppCurrency.jod);
+      expect(wb.walletCurrencyBalanceMinor, 2000);
+    });
   });
 }

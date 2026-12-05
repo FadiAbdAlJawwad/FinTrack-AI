@@ -1,6 +1,6 @@
 # Agent routing and executor prompt template
 
-Status: v1.1 · 2026-11-15 (S03/S04 alignment: story flow, sessions, reviewer template) · Owner: Fadi Abd AlJawwad
+Status: v1.3 · 2026-12-03 (prompt parts, MSE doc 25) · Owner: Fadi Abd AlJawwad
 Source: FinTrack project Instructions (Oct–Nov 2026 trials), moved here so one file holds it. Update after every calibration task.
 
 ## Routing
@@ -9,7 +9,7 @@ Source: FinTrack project Instructions (Oct–Nov 2026 trials), moved here so one
 |-----------------------------------------------------------------------|---------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Default**: feature, refactor, tests, wiring layers, diagnosis       | Android Studio Gemini agent → flash (new session)             | 6 of 6 tasks: clean analyze, tests passing, respected git ban. Weakness: sometimes reports a write that did not apply (3 times) → verification mandatory |
 | Flash failed twice on the same task, or the task spans several layers | Android Studio Gemini agent → pro                             | Not yet tested: first such task is a calibration run; record the result here                                                                             |
-| Security or architecture audit, pre-merge review, unclear-cause bug   | agy → `claude-sonnet-4-6`                                     | Most disciplined; costly (≈ 11% of weekly Claude quota per medium task)                                                                                  |
+| Security or architecture audit, pre-merge review, unclear-cause bug   | agy → `claude-sonnet-4-6`                                     | Most disciplined; costly (≈ 11% of weekly Claude quota per medium task). Gemini 4 Hydrogen — pre-merge review B-02: missed S5–S7; not allowed as sole pre-merge reviewer; allowed as optional first pass. |
 | Android Studio quota exhausted or environment broken                  | agy → `gemini-3.8-flash-high`                                 | —                                                                                                                                                        |
 | Small tasks: docs, formatting, boilerplate                            | agy → `gemini-3.8-flash-low`                                  | —                                                                                                                                                        |
 | Second opinion or all Gemini quotas exhausted                         | OpenCode → MiMo-V2.6-Flash Free                               | May train on data: no sensitive data; stability unproven                                                                                                 |
@@ -27,11 +27,19 @@ Each phase runs in a **new session** that reads only the previous phase's file, 
 |------------------|----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | 1 Research       | Story or backlog ID, `docs/index.md`, `docs/repo-map.md`       | Files involved, constraints (I-xx, R-xx, ADR), questions — top of `docs/work/<US-xx or B-nn>-plan.md`     | —                                                               |
 | 2 Plan           | The research section only                                      | Steps, file list, AC → test-file map, exemplar to follow, diff estimate (readable in ~10 min) — same file | Owner (reviewing the plan matters more than reviewing the code) |
-| 3 Contract       | Approved plan                                                  | Types, signatures, typed failures, failing AC tests; commit `contract(US-xx): …`                          | Owner commits                                                   |
+| 3 Contract       | Approved plan                                                  | Types, signatures, typed failures, failing AC tests; run `dart format lib test` before the commit; commit `contract(US-xx): …` | Owner commits                              |
 | 4 Implementation | Approved plan + contract commit                                | Minimal code, gate green, `docs/progress.md` updated                                                      | —                                                               |
 | 5 Review         | AC list + `AGENTS.md` + diff (`git --no-pager diff main`) only | Findings table (reviewer template)                                                                        | Owner decides and merges                                        |
 
 Too big if: more than one module, schema + logic + UI together, more than one story, or ACs that do not fit in five lines → split, or clarify the spec first.
+
+**Prompt parts.** One contract or implementation prompt covers one part. Split a part if any is true: it spans more than one layer (domain · data · presentation); it combines two of {new types and stubs, code generation, widget tests}; it creates or edits more than 4 hand-written files (generated files not counted); it adds more than 8 tests. The numbers trigger a split; they are not quotas: never merge test cases or move tests into fewer files to fit them. Limits are provisional (2026-12-03); recalibrate after three stories.
+
+The plan lists parts as `P-<n>a`, `P-<n>b`, … with layer, files, tests, depends-on, and commit subject. Order follows dependencies: domain → data → presentation. When a story adds tests of a new kind, part 1 creates the shared harness in `test/support/` and the owner approves part 1 before part 2 starts; later parts import the harness.
+
+Each part ends with: `flutter analyze` clean; its new tests fail only with the stub's not-implemented error (contract) or pass (implementation); every test that passed before still passes. The full gate is required at the last part, before push (G-4).
+
+Commits: contract parts `contract(<ID>): <part-id> <summary>`, created by the owner (G-10); implementation parts `<type>(<ID>): <part-id> <summary>`. A `contract(` commit without a part ID is an amendment.
 
 Start a new session when: the phase changes; the agent repeats an error you already corrected; context is about half full; the session has carried failed attempts for a long time.
 
@@ -77,7 +85,7 @@ Use `-D` only when `git branch -vv` showed `[origin/<branch>: gone]` and `git lo
 
 ## Executor prompt template (S03 loop)
 
-One story per branch. The contract commit message starts with `contract(US-xx):`; from stage 0 item B-05 "Gate and guards", CI fails if any file under `test/` changes after that commit on the branch; until then the owner checks `git diff <contract-commit> -- test/` before merging. Deleting tests of removed code (gap R-04) happens in a commit **before** the contract commit, never after it. Items that only remove or restructure code have no contract step: the gate stays green and the PR explains any change in the test count. Two prompts per story: **contract** (types + failing AC tests; owner approves and commits) then **implementation** (tests read-only).
+One story per branch. The contract commit message starts with `contract(US-xx):`; from stage 0 item B-05 "Gate and guards", CI fails if any file under `test/` changes after that commit on the branch; until then the owner checks `git diff <contract-commit> -- test/` before merging. Deleting tests of removed code (gap R-04) happens in a `retire(<ID>)` commit before the first contract commit when possible; after it, the owner makes the deletion in its own `contract(<ID>)` commit under G-10, before the implementation commit that removes the code. Items that only remove or restructure code have no contract step: the gate stays green and the PR explains any change in the test count. Two prompts per story: **contract** (types + failing AC tests; owner approves and commits) then **implementation** (tests read-only).
 
 ```
 Target: <tool> → <model> (new session) · Why: <one line> · Fallback: <tool → model>
@@ -112,7 +120,7 @@ Expected outcome:
 1. Files changed + why; `git status --porcelain` output at the end.
 2. Leftover check after any rename or replacement (text search for the old name).
 3. Tool actually used for each search; every assumption.
-4. Gate (`flutter analyze` + `flutter test`, later `dart run tools/check.dart`): summary line with counts and the failures only.
+4. Gate (`dart format --output=none --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`, later `dart run tools/check.dart`): summary line with counts and the failures only.
 5. `git --no-pager diff main --stat` (read-only).
 6. AC IDs satisfied and not satisfied.
 7. Update docs/progress.md: Done, Decisions, Next, Open questions (no command output).

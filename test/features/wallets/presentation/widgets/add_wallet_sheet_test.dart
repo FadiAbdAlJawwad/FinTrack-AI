@@ -1,59 +1,69 @@
-import 'package:fin_track_ai/core/error/wallet_exception.dart';
-import 'package:fin_track_ai/features/currency/domain/models/app_currency.dart';
-import 'package:fin_track_ai/features/currency/presentation/state/currency_controller.dart';
-import 'package:fin_track_ai/features/wallets/domain/models/wallet_model.dart';
-import 'package:fin_track_ai/features/wallets/presentation/state/wallet_controller.dart';
+import 'dart:async';
+
+import 'package:fin_track_ai/core/l10n/message_id.dart';
+import 'package:fin_track_ai/core/providers/database_providers.dart';
+import 'package:fin_track_ai/data/drift/app_database.dart';
+import 'package:fin_track_ai/data/drift/database_factory.dart';
+import 'package:fin_track_ai/data/drift/drift_unit_of_work.dart';
+import 'package:fin_track_ai/data/drift/drift_wallet_store.dart';
+import 'package:fin_track_ai/data/drift/wallets_writer.dart';
+import 'package:fin_track_ai/domain/money/currency_code.dart';
+import 'package:fin_track_ai/domain/money/money.dart';
+import 'package:fin_track_ai/domain/persistence/unit_of_work.dart';
+import 'package:fin_track_ai/domain/time/local_date.dart';
+import 'package:fin_track_ai/domain/wallets/wallet.dart';
+import 'package:fin_track_ai/domain/wallets/wallet_store.dart';
+import 'package:fin_track_ai/features/transactions/data/repositories/firestore_transaction_repository.dart';
+import 'package:fin_track_ai/features/transactions/domain/models/transaction_model.dart';
+import 'package:fin_track_ai/features/transactions/domain/repositories/transaction_repository.dart';
 import 'package:fin_track_ai/features/wallets/presentation/widgets/add_wallet_sheet.dart';
+import 'package:fin_track_ai/features/wallets/presentation/widgets/wallet_icon_selector.dart';
 import 'package:fin_track_ai/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-class TestWalletController extends WalletController {
-  TestWalletController(this.initialWallets, {this.onAddWallet});
+class FixedTxRepository extends Fake implements TransactionRepository {
+  @override
+  Stream<List<TransactionModel>> getTransactionsStream() => Stream.value([]);
+}
 
-  final List<WalletModel> initialWallets;
-  final Future<void> Function(WalletModel wallet)? onAddWallet;
+class PassThroughUnitOfWork implements UnitOfWork {
+  @override
+  Future<T> run<T>(Future<T> Function() action) => action();
+}
+
+class FakeWalletStore implements WalletStore {
+  FakeWalletStore({this.activeNamesResult = const [], this.onCreate});
+
+  final List<String> activeNamesResult;
+  final Future<void> Function(Wallet wallet)? onCreate;
+  final List<Wallet> createdWallets = [];
 
   @override
-  Stream<List<WalletModel>> build() async* {
-    yield initialWallets;
-  }
+  Future<List<String>> activeNames() async => activeNamesResult;
 
   @override
-  Future<void> addWallet(WalletModel wallet) async {
-    if (onAddWallet != null) {
-      await onAddWallet!(wallet);
+  Future<void> create(Wallet wallet) async {
+    createdWallets.add(wallet);
+    if (onCreate != null) {
+      await onCreate!(wallet);
     }
   }
 
   @override
-  Future<void> updateWallet(WalletModel wallet) async {
-    // For test use, reuse onAddWallet if we don't need a separate callback
-    if (onAddWallet != null) {
-      await onAddWallet!(wallet);
-    }
-  }
+  Stream<List<Wallet>> watchActive() => Stream.value([]);
 }
 
-class FakeCurrencyController extends CurrencyController {
-  @override
-  Stream<String> build() async* {
-    yield 'USD';
-  }
-}
-
-Widget createTestApp({
-  required List<WalletModel> wallets,
-  Future<void> Function(WalletModel wallet)? onAddWallet,
-  WalletModel? walletToEdit,
-}) {
+Widget createTestApp({AppDatabase? db, WalletStore? fakeStore}) {
   return ProviderScope(
     overrides: [
-      walletControllerProvider.overrideWith(
-        () => TestWalletController(wallets, onAddWallet: onAddWallet),
-      ),
-      currencyControllerProvider.overrideWith(FakeCurrencyController.new),
+      transactionRepositoryProvider.overrideWithValue(FixedTxRepository()),
+      databaseProvider.overrideWith((ref) async => db),
+      if (fakeStore != null) ...[
+        walletStoreProvider.overrideWith((ref) async => fakeStore),
+        unitOfWorkProvider.overrideWith((ref) async => PassThroughUnitOfWork()),
+      ],
     ],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -61,7 +71,7 @@ Widget createTestApp({
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
-            onPressed: () => showAddWalletSheet(context, wallet: walletToEdit),
+            onPressed: () => showAddWalletSheet(context),
             child: const Text('Open Sheet'),
           ),
         ),
@@ -73,78 +83,117 @@ Widget createTestApp({
 void main() {
   group('AddWalletSheet', () {
     testWidgets(
-      '14. Create button is disabled while name is empty or whitespace only',
+      'AC-03.2: Save is enabled with empty fields; tapping it shows walletFieldRequired under name, kind, currency and balance; no wallet stored',
       (tester) async {
-        await tester.pumpWidget(createTestApp(wallets: []));
+        final db = openInMemory();
+        addTearDown(db.close);
+
+        await tester.pumpWidget(createTestApp(db: db));
         await tester.tap(find.text('Open Sheet'));
         await tester.pumpAndSettle();
 
-        final buttonFinder = find.widgetWithText(
-          ElevatedButton,
-          'Create Wallet',
-        );
-        expect(buttonFinder, findsOneWidget);
+        final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        expect(tester.widget<ElevatedButton>(saveButton).onPressed, isNotNull);
 
-        final buttonWidgetInitial = tester.widget<ElevatedButton>(buttonFinder);
-        expect(buttonWidgetInitial.onPressed, isNull);
-
-        await tester.enterText(find.byType(TextField).first, '   ');
+        await tester.tap(saveButton);
         await tester.pumpAndSettle();
 
-        final buttonWidgetWhitespace = tester.widget<ElevatedButton>(
-          buttonFinder,
-        );
-        expect(buttonWidgetWhitespace.onPressed, isNull);
+        final loc = lookupAppLocalizations(const Locale('en'));
+        expect(find.text(loc.walletFieldRequired), findsNWidgets(4));
+
+        final count = await db.select(db.wallets).get();
+        expect(count, isEmpty);
       },
     );
 
     testWidgets(
-      '15. duplicate name (case-insensitive, trimmed) shows walletNameExists and keeps Create disabled',
+      'AC-03.2: only balance empty → walletFieldRequired under balance only; no wallet stored',
       (tester) async {
-        final existingWallets = [
-          const WalletModel(
-            id: 'cash',
-            name: 'Cash',
-            icon: 'payments',
-            isDefault: true,
-          ),
-        ];
+        final db = openInMemory();
+        addTearDown(db.close);
 
-        await tester.pumpWidget(createTestApp(wallets: existingWallets));
+        await tester.pumpWidget(createTestApp(db: db));
         await tester.tap(find.text('Open Sheet'));
         await tester.pumpAndSettle();
 
-        await tester.enterText(find.byType(TextField).first, '   cAsH  ');
+        await tester.enterText(find.byType(TextField).first, 'My Wallet');
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Cash'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'ILS (₪)'));
         await tester.pumpAndSettle();
 
+        final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        await tester.tap(saveButton);
+        await tester.pumpAndSettle();
+
+        final loc = lookupAppLocalizations(const Locale('en'));
+        expect(find.text(loc.walletFieldRequired), findsOneWidget);
         expect(
-          find.text('A wallet with this name already exists.'),
+          find.descendant(
+            of: find.byType(TextField).at(1),
+            matching: find.text(loc.walletFieldRequired),
+          ),
           findsOneWidget,
         );
 
-        final buttonWidget = tester.widget<ElevatedButton>(
-          find.widgetWithText(ElevatedButton, 'Create Wallet'),
-        );
-        expect(buttonWidget.onPressed, isNull);
+        final count = await db.select(db.wallets).get();
+        expect(count, isEmpty);
       },
     );
 
     testWidgets(
-      '16. valid name and icon calls addWallet once with trimmed name and closes sheet',
+      'AC-03.5: active "Cash" seeded; "  cAsH " + valid kind/currency/balance → walletNameExists; sheet stays open; 1 wallet stored',
       (tester) async {
-        WalletModel? addedWallet;
-        int addCallCount = 0;
+        final db = openInMemory();
+        addTearDown(db.close);
 
-        await tester.pumpWidget(
-          createTestApp(
-            wallets: [],
-            onAddWallet: (wallet) async {
-              addCallCount++;
-              addedWallet = wallet;
-            },
-          ),
-        );
+        final uow = DriftUnitOfWork(db);
+        final writer = WalletsWriter(db, DateTime.now);
+        await uow.run(() async {
+          await writer.create(
+            WalletDto(
+              id: 'w1',
+              name: 'Cash',
+              kind: 'cash',
+              currency: 'ILS',
+              openingBalanceMinor: 1000,
+              status: 'active',
+              createdOn: LocalDate(2026, 1, 1),
+              hasTransactions: false,
+              deleted: false,
+            ),
+          );
+        });
 
+        await tester.pumpWidget(createTestApp(db: db));
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField).first, '  cAsH ');
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Cash'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'ILS (₪)'));
+        await tester.enterText(find.byType(TextField).at(1), '100');
+        await tester.pumpAndSettle();
+
+        final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        await tester.tap(saveButton);
+        await tester.pumpAndSettle();
+
+        final loc = lookupAppLocalizations(const Locale('en'));
+        expect(find.text(loc.walletNameExists), findsOneWidget);
+        expect(find.byType(AddWalletSheet), findsOneWidget);
+
+        final count = await db.select(db.wallets).get();
+        expect(count, hasLength(1));
+      },
+    );
+
+    testWidgets(
+      'AC-03.1: "  Vacation Fund  ", cash, ILS, "500" → sheet closes; one wallet: name "Vacation Fund", WalletKind.cash, Money(50000, CurrencyCode.ils)',
+      (tester) async {
+        final db = openInMemory();
+        addTearDown(db.close);
+
+        await tester.pumpWidget(createTestApp(db: db));
         await tester.tap(find.text('Open Sheet'));
         await tester.pumpAndSettle();
 
@@ -152,331 +201,204 @@ void main() {
           find.byType(TextField).first,
           '  Vacation Fund  ',
         );
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Cash'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'ILS (₪)'));
+        await tester.enterText(find.byType(TextField).at(1), '500');
         await tester.pumpAndSettle();
 
-        // Tap 'savings' icon in the selector
-        await tester.tap(find.byIcon(Icons.savings));
+        final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        await tester.tap(saveButton);
         await tester.pumpAndSettle();
 
-        final createButton = find.widgetWithText(
-          ElevatedButton,
-          'Create Wallet',
-        );
-        await tester.tap(createButton);
-        await tester.pumpAndSettle();
-
-        expect(addCallCount, 1);
-        expect(addedWallet, isNotNull);
-        expect(addedWallet!.name, 'Vacation Fund');
-        expect(addedWallet!.icon, 'savings');
-        expect(addedWallet!.isDefault, false);
-
-        // Sheet is closed
         expect(find.byType(AddWalletSheet), findsNothing);
+
+        final store = DriftWalletStore(db, WalletsWriter(db, DateTime.now));
+        final wallets = (await tester.runAsync(
+          () => store.watchActive().first,
+        ))!;
+        expect(wallets, hasLength(1));
+        final wallet = wallets.first;
+        expect(wallet.name.value, 'Vacation Fund');
+        expect(wallet.kind, WalletKind.cash);
+        expect(wallet.openingBalance, const Money(50000, CurrencyCode.ils));
       },
     );
 
-    testWidgets(
-      '17. when addWallet throws, sheet stays open and error SnackBar is shown',
-      (tester) async {
-        await tester.pumpWidget(
-          createTestApp(
-            wallets: [],
-            onAddWallet: (wallet) async {
-              throw WalletException(
-                WalletErrorType.networkError,
-                message: 'Network failed',
-              );
-            },
-          ),
-        );
-
-        await tester.tap(find.text('Open Sheet'));
-        await tester.pumpAndSettle();
-
-        await tester.enterText(find.byType(TextField).first, 'Emergency Fund');
-        await tester.pumpAndSettle();
-
-        final createButton = find.widgetWithText(
-          ElevatedButton,
-          'Create Wallet',
-        );
-        await tester.tap(createButton);
-        await tester.pumpAndSettle();
-
-        // Sheet stays open
-        expect(find.byType(AddWalletSheet), findsOneWidget);
-
-        // SnackBar shown with translated error message
-        expect(find.byType(SnackBar), findsOneWidget);
-      },
-    );
-
-    testWidgets('add sheet saves the selected type', (tester) async {
-      WalletModel? addedWallet;
-      await tester.pumpWidget(
-        createTestApp(
-          wallets: [],
-          onAddWallet: (wallet) async {
-            addedWallet = wallet;
-          },
-        ),
-      );
-
-      await tester.tap(find.text('Open Sheet'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField).first, 'Bank');
-      await tester.pumpAndSettle();
-
-      // Tap 'Bank Account' chip
-      await tester.tap(find.text('Bank Account'));
-      await tester.pumpAndSettle();
-
-      final createButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
-      await tester.tap(createButton);
-      await tester.pumpAndSettle();
-
-      expect(addedWallet, isNotNull);
-      expect(addedWallet!.type, WalletType.bank);
-    });
-
-    testWidgets('edit sheet enables Save when only the type changes', (
+    testWidgets('AC-03.1: kind Bank Account is stored as WalletKind.bank', (
       tester,
     ) async {
-      final existingWallet = const WalletModel(
-        id: '1',
-        name: 'My Wallet',
-        icon: 'payments',
-        type: WalletType.cash,
-        isDefault: false,
-      );
+      final db = openInMemory();
+      addTearDown(db.close);
 
-      WalletModel? updatedWallet;
-      await tester.pumpWidget(
-        createTestApp(
-          wallets: [existingWallet],
-          walletToEdit: existingWallet,
-          onAddWallet: (wallet) async {
-            updatedWallet = wallet;
-          },
-        ),
-      );
-
+      await tester.pumpWidget(createTestApp(db: db));
       await tester.tap(find.text('Open Sheet'));
       await tester.pumpAndSettle();
 
-      final saveButtonFinder = find.widgetWithText(
-        ElevatedButton,
-        'Save Changes',
-      );
-
-      // Initially, nothing changed, so Save is disabled
-      final buttonInitial = tester.widget<ElevatedButton>(saveButtonFinder);
-      expect(buttonInitial.onPressed, isNull);
-
-      // Tap 'E-Wallet' chip
-      await tester.tap(find.text('E-Wallet'));
+      await tester.enterText(find.byType(TextField).first, 'Bank Wallet');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Bank Account'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'USD (\$)'));
+      await tester.enterText(find.byType(TextField).at(1), '10');
       await tester.pumpAndSettle();
 
-      // Now Save should be enabled
-      final buttonChanged = tester.widget<ElevatedButton>(saveButtonFinder);
-      expect(buttonChanged.onPressed, isNotNull);
-
-      await tester.tap(saveButtonFinder);
+      final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+      await tester.tap(saveButton);
       await tester.pumpAndSettle();
 
-      expect(updatedWallet, isNotNull);
-      expect(updatedWallet!.type, WalletType.eWallet);
-      // Other fields should remain the same
-      expect(updatedWallet!.name, 'My Wallet');
+      final store = DriftWalletStore(db, WalletsWriter(db, DateTime.now));
+      final wallets = (await tester.runAsync(() => store.watchActive().first))!;
+      expect(wallets.first.kind, WalletKind.bank);
     });
 
     testWidgets(
-      'add sheet saves 12.345 JOD as openingBalanceMinor 12345 with JOD',
+      'AC-03.1: "12.345" with JOD is stored as Money(12345, CurrencyCode.jod)',
       (tester) async {
-        WalletModel? addedWallet;
-        await tester.pumpWidget(
-          createTestApp(
-            wallets: [],
-            onAddWallet: (wallet) async {
-              addedWallet = wallet;
-            },
-          ),
-        );
+        final db = openInMemory();
+        addTearDown(db.close);
 
+        await tester.pumpWidget(createTestApp(db: db));
         await tester.tap(find.text('Open Sheet'));
         await tester.pumpAndSettle();
 
-        await tester.enterText(find.byType(TextField).first, 'Bank');
-        await tester.pumpAndSettle();
-
-        // Enter balance
+        await tester.enterText(find.byType(TextField).first, 'JOD Wallet');
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Cash'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'JOD (JD)'));
         await tester.enterText(find.byType(TextField).at(1), '12.345');
         await tester.pumpAndSettle();
 
-        // Tap JOD chip
-        final jodChip = find.text('JOD (JD)');
-        await tester.ensureVisible(jodChip);
-        await tester.tap(jodChip);
+        final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        await tester.tap(saveButton);
         await tester.pumpAndSettle();
 
-        final createButton = find.widgetWithText(
-          ElevatedButton,
-          'Create Wallet',
+        final store = DriftWalletStore(db, WalletsWriter(db, DateTime.now));
+        final wallets = (await tester.runAsync(
+          () => store.watchActive().first,
+        ))!;
+        expect(
+          wallets.first.openingBalance,
+          const Money(12345, CurrencyCode.jod),
         );
-        await tester.ensureVisible(createButton);
-        await tester.tap(createButton);
-        await tester.pumpAndSettle();
-
-        expect(addedWallet, isNotNull);
-        expect(addedWallet!.openingBalanceMinor, 12345);
-        expect(addedWallet!.openingBalanceCurrency, AppCurrency.jod);
       },
     );
 
-    testWidgets('empty balance field saves nulls', (tester) async {
-      WalletModel? addedWallet;
-      await tester.pumpWidget(
-        createTestApp(
-          wallets: [],
-          onAddWallet: (wallet) async {
-            addedWallet = wallet;
-          },
-        ),
-      );
-
-      await tester.tap(find.text('Open Sheet'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField).first, 'Bank');
-      await tester.pumpAndSettle();
-
-      // Balance field is empty by default
-
-      final createButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
-      await tester.ensureVisible(createButton);
-      await tester.tap(createButton);
-      await tester.pumpAndSettle();
-
-      expect(addedWallet, isNotNull);
-      expect(addedWallet!.openingBalanceMinor, isNull);
-      expect(addedWallet!.openingBalanceCurrency, isNull);
-    });
-
-    testWidgets('invalid balance text keeps Save disabled', (tester) async {
-      await tester.pumpWidget(createTestApp(wallets: []));
-      await tester.tap(find.text('Open Sheet'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField).first, 'Bank');
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField).at(1), '12.345.67');
-      await tester.pumpAndSettle();
-
-      final createButton = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Create Wallet'),
-      );
-      expect(createButton.onPressed, isNull);
-    });
-
-    testWidgets('edit mode changing only the opening balance enables Save', (
-      tester,
-    ) async {
-      const existingWallet = WalletModel(
-        id: '1',
-        name: 'Bank',
-        icon: 'account_balance',
-        isDefault: false,
-        type: WalletType.bank,
-        openingBalanceMinor: 1000,
-        openingBalanceCurrency: AppCurrency.usd,
-      );
-
-      WalletModel? updatedWallet;
-      await tester.pumpWidget(
-        createTestApp(
-          wallets: [existingWallet],
-          walletToEdit: existingWallet,
-          onAddWallet: (wallet) async {
-            updatedWallet = wallet;
-          },
-        ),
-      );
-
-      await tester.tap(find.text('Open Sheet'));
-      await tester.pumpAndSettle();
-
-      final saveButtonFinder = find.widgetWithText(
-        ElevatedButton,
-        'Save Changes',
-      );
-
-      // Initially Save is disabled
-      expect(tester.widget<ElevatedButton>(saveButtonFinder).onPressed, isNull);
-
-      // Change balance
-      await tester.enterText(find.byType(TextField).at(1), '20.00');
-      await tester.pumpAndSettle();
-
-      // Save is enabled
-      expect(
-        tester.widget<ElevatedButton>(saveButtonFinder).onPressed,
-        isNotNull,
-      );
-
-      await tester.ensureVisible(saveButtonFinder);
-      await tester.tap(saveButtonFinder);
-      await tester.pumpAndSettle();
-
-      expect(updatedWallet, isNotNull);
-      expect(updatedWallet!.openingBalanceMinor, 2000);
-      expect(updatedWallet!.openingBalanceCurrency, AppCurrency.usd);
-    });
-
     testWidgets(
-      'in edit mode with an existing opening balance, clearing the balance field and saving yields openingBalanceMinor == null and openingBalanceCurrency == null',
+      'AC-03.2: "12.345.67" → invalidAmount shown after Save; no wallet stored',
       (tester) async {
-        const existingWallet = WalletModel(
-          id: '1',
-          name: 'Bank',
-          icon: 'account_balance',
-          isDefault: false,
-          type: WalletType.bank,
-          openingBalanceMinor: 1000,
-          openingBalanceCurrency: AppCurrency.usd,
-        );
+        final db = openInMemory();
+        addTearDown(db.close);
 
-        WalletModel? updatedWallet;
-        await tester.pumpWidget(
-          createTestApp(
-            wallets: [existingWallet],
-            walletToEdit: existingWallet,
-            onAddWallet: (wallet) async {
-              updatedWallet = wallet;
-            },
-          ),
-        );
-
+        await tester.pumpWidget(createTestApp(db: db));
         await tester.tap(find.text('Open Sheet'));
         await tester.pumpAndSettle();
 
-        final saveButtonFinder = find.widgetWithText(
-          ElevatedButton,
-          'Save Changes',
+        await tester.enterText(find.byType(TextField).first, 'Wallet');
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Cash'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'USD (\$)'));
+        await tester.enterText(find.byType(TextField).at(1), '12.345.67');
+        await tester.pumpAndSettle();
+
+        final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        expect(tester.widget<ElevatedButton>(saveButton).onPressed, isNotNull);
+        await tester.tap(saveButton);
+        await tester.pumpAndSettle();
+
+        final loc = lookupAppLocalizations(const Locale('en'));
+        expect(find.text(loc.invalidAmount), findsOneWidget);
+
+        final count = await db.select(db.wallets).get();
+        expect(count, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'P-14: valid input, fake store create awaits a Completer → Save disabled while pending; create called once',
+      (tester) async {
+        final completer = Completer<void>();
+        final fakeStore = FakeWalletStore(onCreate: (_) => completer.future);
+
+        await tester.pumpWidget(createTestApp(fakeStore: fakeStore));
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField).first, 'Wallet');
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Cash'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'USD (\$)'));
+        await tester.enterText(find.byType(TextField).at(1), '100');
+        await tester.pumpAndSettle();
+
+        final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        await tester.tap(saveButton);
+        await tester.pump();
+
+        final saveButtonWidget = tester.widget<ElevatedButton>(saveButton);
+        expect(saveButtonWidget.onPressed, isNull);
+        await tester.tap(saveButton, warnIfMissed: false);
+        await tester.pump();
+        expect(fakeStore.createdWallets, hasLength(1));
+
+        completer.complete();
+        await tester.pumpAndSettle();
+        expect(fakeStore.createdWallets, hasLength(1));
+      },
+    );
+
+    testWidgets(
+      'MSG-16: fake store create throws StateError("db-secret-detail") → sheet stays open; SnackBar text == messageText(loc, MessageId.msg16); no text contains "db-secret-detail"',
+      (tester) async {
+        final fakeStore = FakeWalletStore(
+          onCreate: (_) async => throw StateError('db-secret-detail'),
         );
 
-        await tester.enterText(find.byType(TextField).at(1), '');
+        await tester.pumpWidget(createTestApp(fakeStore: fakeStore));
+        await tester.tap(find.text('Open Sheet'));
         await tester.pumpAndSettle();
 
-        await tester.ensureVisible(saveButtonFinder);
-        await tester.tap(saveButtonFinder);
+        await tester.enterText(find.byType(TextField).first, 'Wallet');
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Cash'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'USD (\$)'));
+        await tester.enterText(find.byType(TextField).at(1), '100');
         await tester.pumpAndSettle();
 
-        expect(updatedWallet, isNotNull);
-        expect(updatedWallet!.openingBalanceMinor, isNull);
-        expect(updatedWallet!.openingBalanceCurrency, isNull);
+        final saveButton = find.widgetWithText(ElevatedButton, 'Create Wallet');
+        await tester.tap(saveButton);
+        await tester.pumpAndSettle();
+
+        expect(fakeStore.createdWallets, hasLength(1));
+        expect(find.byType(AddWalletSheet), findsOneWidget);
+
+        final loc = lookupAppLocalizations(const Locale('en'));
+        final expectedMsg = messageText(loc, MessageId.msg16);
+        expect(find.text(expectedMsg), findsOneWidget);
+        expect(find.textContaining('db-secret-detail'), findsNothing);
+      },
+    );
+
+    testWidgets('P-26: the sheet contains no WalletIconSelector', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestApp());
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WalletIconSelector), findsNothing);
+    });
+
+    testWidgets(
+      '#19 (moved from wallet_edit_sheet_test): no "0/50" counter, WALLET NAME is a plain Text, close icon pops the sheet',
+      (tester) async {
+        await tester.pumpWidget(createTestApp());
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('0/50'), findsNothing);
+        final loc = lookupAppLocalizations(const Locale('en'));
+        expect(find.text(loc.walletNameLabel), findsOneWidget);
+
+        final closeButton = find.byIcon(Icons.close);
+        expect(closeButton, findsOneWidget);
+        await tester.tap(closeButton);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AddWalletSheet), findsNothing);
       },
     );
   });

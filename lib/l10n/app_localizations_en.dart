@@ -513,7 +513,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addWalletTitle => 'Add Wallet';
 
   @override
-  String get openingBalanceLabel => 'OPENING BALANCE (OPTIONAL)';
+  String get openingBalanceLabel => 'OPENING BALANCE';
 
   @override
   String get editWalletTitle => 'Edit Wallet';
@@ -585,6 +585,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invalidAmount => 'Invalid amount';
+
+  @override
+  String get walletFieldRequired => 'This field is required';
+
+  @override
+  String get walletNameTooLong => 'Name is too long';
+
+  @override
+  String get amountNegative => 'Amount cannot be negative';
+
+  @override
+  String get amountTooManyDecimals =>
+      'Too many decimal places for this currency';
+
+  @override
+  String get amountAboveMaximum => 'Amount is too large';
 
   @override
   String get insufficientBalance => 'Insufficient balance';

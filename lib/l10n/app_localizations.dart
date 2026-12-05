@@ -1067,7 +1067,7 @@ abstract class AppLocalizations {
   /// No description provided for @openingBalanceLabel.
   ///
   /// In en, this message translates to:
-  /// **'OPENING BALANCE (OPTIONAL)'**
+  /// **'OPENING BALANCE'**
   String get openingBalanceLabel;
 
   /// No description provided for @editWalletTitle.
@@ -1201,6 +1201,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid amount'**
   String get invalidAmount;
+
+  /// No description provided for @walletFieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get walletFieldRequired;
+
+  /// No description provided for @walletNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is too long'**
+  String get walletNameTooLong;
+
+  /// No description provided for @amountNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount cannot be negative'**
+  String get amountNegative;
+
+  /// No description provided for @amountTooManyDecimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many decimal places for this currency'**
+  String get amountTooManyDecimals;
+
+  /// No description provided for @amountAboveMaximum.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount is too large'**
+  String get amountAboveMaximum;
 
   /// No description provided for @insufficientBalance.
   ///
