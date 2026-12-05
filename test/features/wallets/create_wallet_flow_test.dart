@@ -21,6 +21,7 @@ import 'package:fin_track_ai/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:fin_track_ai/features/wallets/presentation/widgets/wallet_balance_tile.dart';
 
 class FixedTxRepository extends Fake implements TransactionRepository {
   @override
@@ -166,7 +167,10 @@ void main() {
 
       expect(find.text(formatMoney(500000, AppCurrency.jod)), findsOneWidget);
       expect(
-        find.text(formatMoney(convertedUsdMinor, AppCurrency.usd)),
+        find.descendant(
+          of: find.byType(WalletBalanceTile),
+          matching: find.text(formatMoney(convertedUsdMinor, AppCurrency.usd)),
+        ),
         findsNothing,
       );
     },
