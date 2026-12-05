@@ -6,11 +6,15 @@ import 'package:fin_track_ai/domain/persistence/unit_of_work.dart';
 import 'package:fin_track_ai/domain/wallets/wallet.dart';
 import 'package:fin_track_ai/domain/wallets/wallet_store.dart';
 import 'package:fin_track_ai/features/currency/domain/models/app_currency.dart';
+import 'package:fin_track_ai/features/currency/domain/usecases/money.dart';
 import 'package:fin_track_ai/features/currency/presentation/state/currency_controller.dart';
+import 'package:fin_track_ai/features/currency/presentation/utils/money_format.dart';
 import 'package:fin_track_ai/features/transactions/data/repositories/firestore_transaction_repository.dart';
 import 'package:fin_track_ai/features/transactions/domain/models/transaction_model.dart';
 import 'package:fin_track_ai/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:fin_track_ai/features/wallets/domain/models/wallet_model.dart';
 import 'package:fin_track_ai/features/wallets/domain/models/wallets_overview.dart';
+import 'package:fin_track_ai/features/wallets/domain/usecases/build_wallets_overview_usecase.dart';
 import 'package:fin_track_ai/features/wallets/presentation/screens/wallets_screen.dart';
 import 'package:fin_track_ai/features/wallets/presentation/state/wallets_overview_provider.dart';
 import 'package:fin_track_ai/l10n/app_localizations.dart';
@@ -109,6 +113,62 @@ void main() {
       final expectedMsg = messageText(loc, MessageId.msg16);
       expect(find.text(expectedMsg), findsOneWidget);
       expect(find.textContaining('db-secret-failure-detail'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'AC-03.1 #27: JOD wallet, opening 500000 minor JOD, no transactions, app currency USD, rate JOD->USD available -> tile shows formatMoney(500000, AppCurrency.jod), not the USD-converted text',
+    (tester) async {
+      final overview = buildWalletsOverview(
+        wallets: const [
+          WalletModel(
+            id: 'jod_wallet',
+            name: 'JOD Wallet',
+            icon: 'payments',
+            type: WalletType.cash,
+            openingBalanceMinor: 500000,
+            openingBalanceCurrency: AppCurrency.jod,
+          ),
+        ],
+        transactions: const [],
+        target: AppCurrency.usd,
+        rateBetween: (from, to) => 1.41,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            walletStoreProvider.overrideWith((ref) async => FakeWalletStore()),
+            unitOfWorkProvider.overrideWith(
+              (ref) async => PassThroughUnitOfWork(),
+            ),
+            walletsOverviewProvider.overrideWith((ref) => AsyncData(overview)),
+            transactionRepositoryProvider.overrideWithValue(
+              FixedTxRepository(),
+            ),
+            currencyControllerProvider.overrideWith(FakeCurrencyController.new),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: WalletsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final convertedUsdMinor = convertMinorUnits(
+        500000,
+        AppCurrency.jod,
+        AppCurrency.usd,
+        1.41,
+      );
+
+      expect(find.text(formatMoney(500000, AppCurrency.jod)), findsOneWidget);
+      expect(
+        find.text(formatMoney(convertedUsdMinor, AppCurrency.usd)),
+        findsNothing,
+      );
     },
   );
 }
