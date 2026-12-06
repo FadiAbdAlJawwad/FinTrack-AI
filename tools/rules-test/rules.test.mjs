@@ -76,6 +76,33 @@ const seedTx = (data = validTx(), id = 't1', uid = 'alice') =>
   );
 const archivedWallet = (overrides = {}) =>
   validWallet({ status: 'archived', hasTransactions: true, ...overrides });
+const validTransfer = (overrides = {}) => ({
+  kind: 'transfer',
+  date: '2026-12-06',
+  fromWalletId: 'w1',
+  toWalletId: 'w2',
+  amountSentMinor: 10000,
+  sentCurrency: 'USD',
+  amountReceivedMinor: 10000,
+  receivedCurrency: 'USD',
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const validFee = (overrides = {}) =>
+  validTx({ categoryId: 'cat-fees', amountMinor: 50, transferId: 't1', ...overrides });
+const transferBatch = (
+  db,
+  { transfer = validTransfer(), fee = null, flagWallets = ['w1', 'w2'] } = {},
+) => {
+  const batch = writeBatch(db);
+  batch.set(txRef(db, 't1'), transfer);
+  if (fee) batch.set(txRef(db, 't2'), fee);
+  for (const id of flagWallets) {
+    batch.update(walletRef(db, id), { hasTransactions: true, serverUpdatedAt: serverTimestamp() });
+  }
+  return batch.commit();
+};
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -330,6 +357,76 @@ describe('transactions and archived wallets', () => {
     await seedWallet(validWallet({ hasTransactions: true }));
     await seedTx();
     await assertFails(deleteDoc(txRef(db)));
+  });
+});
+
+describe('transfers and fees', () => {
+  test('P-4 transfer with fee and both wallet flags in one batch is allowed', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await assertSucceeds(transferBatch(db, { fee: validFee() }));
+  });
+
+  test('I-04 transfer to the same wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(
+      transferBatch(db, {
+        transfer: validTransfer({ toWalletId: 'w1' }),
+        flagWallets: ['w1'],
+      }),
+    );
+  });
+
+  test('I-01 zero amountSent is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await assertFails(
+      transferBatch(db, {
+        transfer: validTransfer({ amountSentMinor: 0, amountReceivedMinor: 0 }),
+      }),
+    );
+  });
+
+  test('I-13 transfer into an archived wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(archivedWallet(), 'w2');
+    await assertFails(transferBatch(db, { flagWallets: ['w1'] }));
+  });
+
+  test('P-4 fee without its wallet flag is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await seedWallet(validWallet(), 'w3');
+    await assertFails(
+      transferBatch(db, { fee: validFee({ walletId: 'w3' }) }),
+    );
+  });
+
+  test('I-05 sentCurrency other than the source wallet currency is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await assertFails(
+      transferBatch(db, {
+        transfer: validTransfer({ sentCurrency: 'JOD' }),
+      }),
+    );
+  });
+
+  test('I-05 same currency with different amounts is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await assertFails(
+      transferBatch(db, {
+        transfer: validTransfer({ amountReceivedMinor: 9000 }),
+      }),
+    );
   });
 });
 
