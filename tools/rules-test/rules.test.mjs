@@ -17,6 +17,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-fintrack-rules-test';
@@ -49,6 +50,26 @@ const seedWallet = (data = validWallet(), id = 'w1', uid = 'alice') =>
   env.withSecurityRulesDisabled((ctx) =>
     setDoc(walletRef(ctx.firestore(), id, uid), data),
   );
+const txRef = (db, id = 't1', uid = 'alice') =>
+  doc(db, `users/${uid}/transactions/${id}`);
+const validTx = (overrides = {}) => ({
+  kind: 'expense',
+  date: '2026-12-06',
+  note: 'Lunch',
+  walletId: 'w1',
+  categoryId: 'c1',
+  amountMinor: 1500,
+  currency: 'USD',
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const txWithWalletFlag = (db, tx = validTx(), walletId = 'w1') => {
+  const batch = writeBatch(db);
+  batch.set(txRef(db), tx);
+  batch.update(walletRef(db, walletId), { hasTransactions: true, serverUpdatedAt: serverTimestamp() });
+  return batch.commit();
+};
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -192,6 +213,56 @@ describe('wallets v2 update and delete', () => {
   test('NFR-08 another user cannot read the wallet', async () => {
     await seedWallet();
     await assertFails(getDoc(walletRef(asBob())));
+  });
+});
+
+describe('income and expense create', () => {
+  test('P-4 expense create with the wallet flag in the same batch is allowed', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertSucceeds(txWithWalletFlag(db));
+  });
+
+  test('P-4 create without the wallet flag is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(setDoc(txRef(db), validTx()));
+  });
+
+  test('P-4 income create in an already flagged wallet is allowed', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await assertSucceeds(setDoc(txRef(db), validTx({ kind: 'income' })));
+  });
+
+  test('I-01 zero amount is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(txWithWalletFlag(db, validTx({ amountMinor: 0 })));
+  });
+
+  test('I-02 non-integer amount is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(txWithWalletFlag(db, validTx({ amountMinor: 15.5 })));
+  });
+
+  test('I-03 currency other than the wallet currency is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(txWithWalletFlag(db, validTx({ currency: 'JOD' })));
+  });
+
+  test('ADR-0003 create referencing a missing wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await assertFails(setDoc(txRef(db), validTx({ walletId: 'w404' })));
+  });
+
+  test('ADR-0003 create in a deleted wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true, deleted: true }));
+    await assertFails(setDoc(txRef(db), validTx()));
   });
 });
 
