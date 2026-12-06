@@ -114,6 +114,28 @@ const validCategory = (overrides = {}) => ({
   ...overrides,
 });
 const deleteMarker = () => ({ deleted: true, serverUpdatedAt: serverTimestamp() });
+const seedCategory = (data = validCategory(), id = 'c1', uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(categoryRef(ctx.firestore(), id, uid), data),
+  );
+const budgetRef = (db, id = 'b1', uid = 'alice') =>
+  doc(db, `users/${uid}/budgets/${id}`);
+const validBudget = (overrides = {}) => ({
+  categoryId: 'c1',
+  limitMinor: 50000,
+  currency: 'USD',
+  effectiveFrom: '2026-12',
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const preferencesRef = (db, uid = 'alice') =>
+  doc(db, `users/${uid}/preferences/main`);
+const validPreferences = (overrides = {}) => ({
+  displayCurrency: 'USD',
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+}); // no walletAppearance (nullable; null fields are dropped on the wire)
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -482,6 +504,49 @@ describe('arrival order and text caps', () => {
     const db = asAlice();
     await assertFails(
       setDoc(categoryRef(db), validCategory({ name: 'a'.repeat(51) })),
+    );
+  });
+});
+
+describe('categories, budgets and preferences', () => {
+  test('I-24 valid category create is allowed', async () => {
+    const db = asAlice();
+    await assertSucceeds(setDoc(categoryRef(db), validCategory()));
+  });
+
+  test('I-23 category type change is denied', async () => {
+    const db = asAlice();
+    await seedCategory();
+    await assertFails(
+      updateDoc(categoryRef(db), { type: 'income', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('AC-13.4 delete marker on a custom category is allowed', async () => {
+    const db = asAlice();
+    await seedCategory();
+    await assertSucceeds(updateDoc(categoryRef(db), deleteMarker()));
+  });
+
+  test('I-17 valid budget create is allowed', async () => {
+    const db = asAlice();
+    await assertSucceeds(setDoc(budgetRef(db), validBudget()));
+  });
+
+  test('I-17 zero budget limit is denied', async () => {
+    const db = asAlice();
+    await assertFails(setDoc(budgetRef(db), validBudget({ limitMinor: 0 })));
+  });
+
+  test('I-24 valid preferences create is allowed', async () => {
+    const db = asAlice();
+    await assertSucceeds(setDoc(preferencesRef(db), validPreferences()));
+  });
+
+  test('I-24 preferences extra field is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(preferencesRef(db), validPreferences({ theme: 'dark' })),
     );
   });
 });
