@@ -12,6 +12,44 @@ enum RateError {
   outOfRange,
 }
 
+enum RateBoundError { nonPositive, outOfRange }
+
+sealed class RateValidationResult {
+  const RateValidationResult();
+}
+
+final class ValidatedRate extends RateValidationResult {
+  const ValidatedRate(this.rate);
+
+  final PerUsdMicros rate;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ValidatedRate &&
+          runtimeType == other.runtimeType &&
+          rate == other.rate;
+
+  @override
+  int get hashCode => rate.hashCode;
+}
+
+final class RejectedRate extends RateValidationResult {
+  const RejectedRate(this.error);
+
+  final RateBoundError error;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RejectedRate &&
+          runtimeType == other.runtimeType &&
+          error == other.error;
+
+  @override
+  int get hashCode => error.hashCode;
+}
+
 sealed class RateParseResult {
   const RateParseResult();
 }
@@ -68,6 +106,9 @@ final class PerUsdMicros {
   const PerUsdMicros._(this.value);
 
   final int value;
+
+  static RateValidationResult validate(int value) =>
+      throw UnimplementedError('B-20 H5');
 
   static RateParseResult parse(String text) {
     final trimmed = text.trim();

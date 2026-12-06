@@ -275,5 +275,51 @@ void main() {
         equals(ParsedRate(PerUsdMicros(1000000))),
       );
     });
+
+    test('I-28 #26 33-character text is malformed (cap)', () {
+      final text = '1.${'0' * 31}';
+      expect(text.length, equals(33));
+      expect(
+        PerUsdMicros.parse(text),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+  });
+
+  group('I-28 validate (ADR-0009 bounds)', () {
+    test('I-28 #21 validate(0) is RejectedRate(nonPositive)', () {
+      expect(
+        PerUsdMicros.validate(0),
+        equals(const RejectedRate(RateBoundError.nonPositive)),
+      );
+    });
+
+    test('I-28 #22 validate(-1) is RejectedRate(nonPositive)', () {
+      expect(
+        PerUsdMicros.validate(-1),
+        equals(const RejectedRate(RateBoundError.nonPositive)),
+      );
+    });
+
+    test('I-28 #23 validate(1) is ValidatedRate', () {
+      expect(PerUsdMicros.validate(1), equals(ValidatedRate(PerUsdMicros(1))));
+    });
+
+    test('I-28 #24 validate(maxPerUsdMicros) is ValidatedRate', () {
+      expect(
+        PerUsdMicros.validate(maxPerUsdMicros),
+        equals(ValidatedRate(PerUsdMicros(maxPerUsdMicros))),
+      );
+    });
+
+    test(
+      'I-28 #25 validate(maxPerUsdMicros + 1) is RejectedRate(outOfRange)',
+      () {
+        expect(
+          PerUsdMicros.validate(maxPerUsdMicros + 1),
+          equals(const RejectedRate(RateBoundError.outOfRange)),
+        );
+      },
+    );
   });
 }
