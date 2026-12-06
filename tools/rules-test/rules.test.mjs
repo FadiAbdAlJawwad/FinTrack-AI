@@ -103,6 +103,17 @@ const transferBatch = (
   }
   return batch.commit();
 };
+const categoryRef = (db, id = 'c1', uid = 'alice') =>
+  doc(db, `users/${uid}/categories/${id}`);
+const validCategory = (overrides = {}) => ({
+  name: 'Coffee',
+  type: 'expense',
+  isDefault: false,
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const deleteMarker = () => ({ deleted: true, serverUpdatedAt: serverTimestamp() });
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -426,6 +437,51 @@ describe('transfers and fees', () => {
       transferBatch(db, {
         transfer: validTransfer({ amountReceivedMinor: 9000 }),
       }),
+    );
+  });
+});
+
+describe('arrival order and text caps', () => {
+  test('AC-04.8 deletion first: the later transaction is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertSucceeds(updateDoc(walletRef(db), deleteMarker()));
+    await assertFails(txWithWalletFlag(db));
+  });
+
+  test('AC-04.8 transaction first: the later deletion is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertSucceeds(txWithWalletFlag(db));
+    await assertFails(updateDoc(walletRef(db), deleteMarker()));
+  });
+
+  test('P-11 wallet name of 51 code points is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(walletRef(db), validWallet({ name: 'a'.repeat(51) })),
+    );
+  });
+
+  test('P-11 wallet name of 50 emoji code points is allowed', async () => {
+    const db = asAlice();
+    await assertSucceeds(
+      setDoc(walletRef(db), validWallet({ name: '\u{1F4B0}'.repeat(50) })),
+    );
+  });
+
+  test('P-11 note of 501 code points is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await assertFails(
+      setDoc(txRef(db), validTx({ note: 'a'.repeat(501) })),
+    );
+  });
+
+  test('P-11 category name of 51 code points is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(categoryRef(db), validCategory({ name: 'a'.repeat(51) })),
     );
   });
 });
