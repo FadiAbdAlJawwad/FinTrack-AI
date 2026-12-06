@@ -45,6 +45,10 @@ const validWallet = (overrides = {}) => ({
   serverUpdatedAt: serverTimestamp(),
   ...overrides,
 });
+const seedWallet = (data = validWallet(), id = 'w1', uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(walletRef(ctx.firestore(), id, uid), data),
+  );
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -115,6 +119,79 @@ describe('wallets v2 create', () => {
         }),
       ),
     );
+  });
+});
+
+describe('wallets v2 update and delete', () => {
+  test('I-23 currency change is denied', async () => {
+    await seedWallet();
+    await assertFails(
+      updateDoc(walletRef(asAlice()), {
+        currency: 'JOD',
+        serverUpdatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('ADR-0003 hasTransactions true to false is denied', async () => {
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await assertFails(
+      updateDoc(walletRef(asAlice()), {
+        hasTransactions: false,
+        serverUpdatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('AC-04.1 delete marker on a wallet without transactions is allowed', async () => {
+    await seedWallet();
+    await assertSucceeds(
+      updateDoc(walletRef(asAlice()), {
+        deleted: true,
+        serverUpdatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('I-14 delete marker on a wallet with transactions is denied', async () => {
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await assertFails(
+      updateDoc(walletRef(asAlice()), {
+        deleted: true,
+        serverUpdatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('P-3 delete marker with an extra changed key is denied', async () => {
+    await seedWallet();
+    await assertFails(
+      updateDoc(walletRef(asAlice()), {
+        deleted: true,
+        name: 'Wallet B',
+        serverUpdatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('P-3 hard delete is denied', async () => {
+    await seedWallet();
+    await assertFails(deleteDoc(walletRef(asAlice())));
+  });
+
+  test('ADR-0003 write to a deleted wallet is denied', async () => {
+    await seedWallet(validWallet({ deleted: true }));
+    await assertFails(
+      updateDoc(walletRef(asAlice()), {
+        name: 'Wallet B',
+        serverUpdatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('NFR-08 another user cannot read the wallet', async () => {
+    await seedWallet();
+    await assertFails(getDoc(walletRef(asBob())));
   });
 });
 
