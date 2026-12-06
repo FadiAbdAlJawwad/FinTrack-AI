@@ -5,13 +5,13 @@ Read first, update last. One page, four sections, current story only. Stage stat
 Story: B-06 · Branch: `feat/b-06-access-rules-v2` · Plan: `docs/work/B-06-plan.md` · Updated: 2026-12-06
 
 ## Done
-- Block opened: progress reset, plan (Research + Plan, owner approved 2026-12-06), ADR-0011 added (Proposed, MSE 26 D1) with ADR-0005 and 04 §6 amended, 03 I-03 and I-05 enforcement + DQ-1 closed, B-02-plan op table fixed (wallet delete marker, rate id), 05 §7 B-20 done and B-06 doing (deploy and R-06 moved to B-15), 05 §9 OI-12..OI-16 added and OI-3, OI-6 updated, `docs/work/B-20-plan.md` deleted, two lessons from B-20.
+- Block opened: progress reset, plan (Research + Plan, owner approved 2026-12-06), ADR-0011 added (MSE 26 D1; owner accepted 2026-12-06) with ADR-0005 and 04 §6 amended, 03 I-03 and I-05 enforcement + DQ-1 closed, B-02-plan op table fixed (wallet delete marker, rate id), 05 §7 B-20 done and B-06 doing (deploy and R-06 moved to B-15), 05 §9 OI-12..OI-16 added and OI-3, OI-6 updated, `docs/work/B-20-plan.md` deleted, two lessons from B-20.
+- `chore(B-06)` `8740fa2`: CI job `rules-test` + C-18 path `'tools/rules-test/*.test.mjs'` + G-10 text (P-6, P-7). ADR-0011 accepted by the owner (2026-12-06).
 
 ## Decisions made in this story
 - P-1..P-14 in the plan (MSE 26 D1–D4, Q1–Q4; owner D5 deploy at B-15; owner C-18 path 2026-12-06).
 
 ## Next
-- `chore(B-06)`: CI job `rules-test` + C-18 path `'tools/rules-test/*.test.mjs'` + G-10 text, before the first contract commit (P-6, P-7).
 - `retire(B-06)`: v1 rule tests; then contract parts R1–R8.
 
 ## Open questions

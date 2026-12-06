@@ -1,6 +1,6 @@
 # Implementation Plan — B-06 Access rules v2 + emulator tests
 
-Backlog: 05 §7 B-06 · Covers: C-16 (R-06 moves to B-15, owner D5) · Scope source: ADR-0003, ADR-0008, ADR-0010/2, ADR-0011 (Proposed), MSE doc 26 · Owner approved: 2026-12-06 (D5; Q1–Q4 answered by MSE 26)
+Backlog: 05 §7 B-06 · Covers: C-16 (R-06 moves to B-15, owner D5) · Scope source: ADR-0003, ADR-0008, ADR-0010/2, ADR-0011 (Accepted 2026-12-06), MSE doc 26 · Owner approved: 2026-12-06 (D5; Q1–Q4 answered by MSE 26)
 
 ## Research
 
