@@ -224,5 +224,56 @@ void main() {
         equals(const InvalidRate(RateError.malformed)),
       );
     });
+
+    test('I-28 #14 "+1" is malformed', () {
+      expect(
+        PerUsdMicros.parse('+1'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+
+    test('I-28 #15 exponent form "1e-7" is malformed', () {
+      expect(
+        PerUsdMicros.parse('1e-7'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+
+    test('I-28 #16 hex "0x10" is malformed', () {
+      expect(
+        PerUsdMicros.parse('0x10'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+
+    test('I-28 #17 inner whitespace "1 .5" is malformed', () {
+      expect(
+        PerUsdMicros.parse('1 .5'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+
+    test('I-28 #18 comma "1,5" is malformed', () {
+      expect(
+        PerUsdMicros.parse('1,5'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+
+    test('I-28 #19 Arabic-Indic digit U+0661 is malformed', () {
+      expect(
+        PerUsdMicros.parse('\u0661'),
+        equals(const InvalidRate(RateError.malformed)),
+      );
+    });
+
+    test('I-28 #20 32-character text is accepted (cap boundary)', () {
+      final text = '1.${'0' * 30}';
+      expect(text.length, equals(32));
+      expect(
+        PerUsdMicros.parse(text),
+        equals(ParsedRate(PerUsdMicros(1000000))),
+      );
+    });
   });
 }
