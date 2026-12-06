@@ -70,6 +70,12 @@ const txWithWalletFlag = (db, tx = validTx(), walletId = 'w1') => {
   batch.update(walletRef(db, walletId), { hasTransactions: true, serverUpdatedAt: serverTimestamp() });
   return batch.commit();
 };
+const seedTx = (data = validTx(), id = 't1', uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(txRef(ctx.firestore(), id, uid), data),
+  );
+const archivedWallet = (overrides = {}) =>
+  validWallet({ status: 'archived', hasTransactions: true, ...overrides });
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -263,6 +269,67 @@ describe('income and expense create', () => {
     const db = asAlice();
     await seedWallet(validWallet({ hasTransactions: true, deleted: true }));
     await assertFails(setDoc(txRef(db), validTx()));
+  });
+});
+
+describe('transactions and archived wallets', () => {
+  test('I-13 create in an archived wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet(archivedWallet());
+    await assertFails(setDoc(txRef(db), validTx()));
+  });
+
+  test('I-13 move into an archived wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await seedWallet(archivedWallet(), 'w2');
+    await seedTx();
+    await assertFails(
+      updateDoc(txRef(db), { walletId: 'w2', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('ADR-0008 amount edit in an archived wallet is allowed', async () => {
+    const db = asAlice();
+    await seedWallet(archivedWallet());
+    await seedTx();
+    await assertSucceeds(
+      updateDoc(txRef(db), { amountMinor: 2000, serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('ADR-0008 delete marker in an archived wallet is allowed', async () => {
+    const db = asAlice();
+    await seedWallet(archivedWallet());
+    await seedTx();
+    await assertSucceeds(
+      updateDoc(txRef(db), { deleted: true, serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('AC-13.4 category change in an archived wallet is allowed', async () => {
+    const db = asAlice();
+    await seedWallet(archivedWallet());
+    await seedTx();
+    await assertSucceeds(
+      updateDoc(txRef(db), { categoryId: 'c-other', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('AC-09.8 edit of a deleted transaction is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await seedTx(validTx({ deleted: true }));
+    await assertFails(
+      updateDoc(txRef(db), { amountMinor: 2000, serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('P-3 hard delete of a transaction is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await seedTx();
+    await assertFails(deleteDoc(txRef(db)));
   });
 });
 
