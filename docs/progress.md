@@ -1,23 +1,21 @@
-# Progress — B-20 Kernel hardening (rates)
+# Progress — B-06 Access rules v2 + emulator tests
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-20 · Branch: `feat/b-20-kernel-hardening-rates` · Plan: `docs/work/B-20-plan.md` · Updated: 2026-12-06
+Story: B-06 · Branch: `feat/b-06-access-rules-v2` · Plan: `docs/work/B-06-plan.md` · Updated: 2026-12-06
 
 ## Done
-- Block opened: progress reset, plan (Research + Plan, owner approved D1–D4), lesson 2026-11-19 extended (G-5 recurrence at B-07), 05 §7 B-07 done and B-20 doing, `docs/work/B-07-plan.md` deleted (repo-map: plan deleted when the item merges).
-- H1–H4 contracts complete: 26 I-28 tests added to `test/domain/rates/per_usd_micros_test.dart`.
-- H5 implementation complete: `PerUsdMicros.validate` implemented, `PerUsdMicros(int)` factory and `parse` delegate bound checks to `validate`, 32-character text cap added, RegExps hoisted to static final fields, unreachable `whole.isEmpty && fraction.isEmpty` check removed.
-- H6 docs: `03-domain` I-28 row + "I-28 Rate text" subsection (MSE doc 21 text), `lib/data/AGENTS.md` folder rule (MSE-3), 05 §9 OI-6 and OI-9 closed.
+- Block opened: progress reset, plan (Research + Plan, owner approved 2026-12-06), ADR-0011 added (Proposed, MSE 26 D1) with ADR-0005 and 04 §6 amended, 03 I-03 and I-05 enforcement + DQ-1 closed, B-02-plan op table fixed (wallet delete marker, rate id), 05 §7 B-20 done and B-06 doing (deploy and R-06 moved to B-15), 05 §9 OI-12..OI-16 added and OI-3, OI-6 updated, `docs/work/B-20-plan.md` deleted, two lessons from B-20.
 
 ## Decisions made in this story
-- P-1..P-8 in the plan. D1 parts H1–H6; D2 KR-2, KR-3 not fixed here; D3 B-07 plan deleted; D4 branch name (owner 2026-12-05).
+- P-1..P-14 in the plan (MSE 26 D1–D4, Q1–Q4; owner D5 deploy at B-15; owner C-18 path 2026-12-06).
 
 ## Next
-- Close: full owner gate on a clean tree; run `evals/tasks.md` (a folder `AGENTS.md` was added, docs/index.md); push; PR title `feat(B-20): rate validate, text cap and I-28 characterization` (set before "Squash and merge", G-5); test count 603 → 610 → 616 → 623 → 629.
+- `chore(B-06)`: CI job `rules-test` + C-18 path `'tools/rules-test/*.test.mjs'` + G-10 text, before the first contract commit (P-6, P-7).
+- `retire(B-06)`: v1 rule tests; then contract parts R1–R8.
 
 ## Open questions
-- MSE: KR-1 `Money` bound is assert-only (behavior change if enforced); OI rows for KR-2, KR-3, KR-4 (plan, Kernel re-review).
+- MSE KR (B-20 kernel re-review, OI-6): KR-1 (Medium) `Money` bound is an `assert` only: release builds accept |minor| > 10^12, `plus`/`minus` can exceed it; KR-2 (Low) `parseMoney` builds `RegExp(r'^0+')` per call, no length cap before `trim`; KR-3 (Low) `LocalDate.toIso8601String` negative-year branch is dead; KR-4 (Info) `convert` does not tie `fromRate`/`toRate` to their currencies (B-12).
 - MSE: CI check that rejects a PR title not matching `^(feat|fix|docs|refactor|chore|test)\(B-\d+\): .+` (G-5 failed at B-01 and B-07).
 - MSE: gate skipped before commits twice (lessons 2026-11-28, 2026-12-05 (d)) → `AGENTS.md` line or pre-commit check.
 - MSE F2: `formatMoney` (`lib/features/currency/presentation/utils/money_format.dart`, not the `lib/core` formatter AGENTS.md names) uses `NumberFormat.currency` without `locale`; may break BR-30 in the ar UI [I, unverified].
