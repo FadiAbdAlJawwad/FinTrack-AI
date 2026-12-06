@@ -91,14 +91,14 @@ final class PerUsdMicros {
   ///
   /// Throws [ArgumentError] if [value] is <= 0 or > [maxPerUsdMicros] (I-21).
   factory PerUsdMicros(int value) {
-    if (value <= 0 || value > maxPerUsdMicros) {
-      throw ArgumentError.value(
+    return switch (validate(value)) {
+      ValidatedRate(:final rate) => rate,
+      RejectedRate() => throw ArgumentError.value(
         value,
         'value',
         'PerUsdMicros must be positive (> 0) and <= maxPerUsdMicros ($maxPerUsdMicros)',
-      );
-    }
-    return PerUsdMicros._(value);
+      ),
+    };
   }
 
   static const PerUsdMicros usd = PerUsdMicros._(1000000);
@@ -107,10 +107,25 @@ final class PerUsdMicros {
 
   final int value;
 
-  static RateValidationResult validate(int value) =>
-      throw UnimplementedError('B-20 H5');
+  static const int _maxTextLength = 32;
+  static final _ratePattern = RegExp(r'^(\d*)(?:\.(\d*))?$');
+  static final _leadingZeros = RegExp(r'^0+');
+
+  static RateValidationResult validate(int value) {
+    if (value <= 0) {
+      return const RejectedRate(RateBoundError.nonPositive);
+    }
+    if (value > maxPerUsdMicros) {
+      return const RejectedRate(RateBoundError.outOfRange);
+    }
+    return ValidatedRate(PerUsdMicros._(value));
+  }
 
   static RateParseResult parse(String text) {
+    if (text.length > _maxTextLength) {
+      return const InvalidRate(RateError.malformed);
+    }
+
     final trimmed = text.trim();
     if (trimmed.isEmpty) {
       return const InvalidRate(RateError.empty);
@@ -121,7 +136,7 @@ final class PerUsdMicros {
 
     if (trimmed.startsWith('-')) {
       final rest = trimmed.substring(1);
-      final matchRest = RegExp(r'^(\d*)(?:\.(\d*))?$').firstMatch(rest);
+      final matchRest = _ratePattern.firstMatch(rest);
       if (matchRest != null &&
           !(matchRest.group(1)!.isEmpty &&
               (matchRest.group(2) ?? '').isEmpty)) {
@@ -134,18 +149,15 @@ final class PerUsdMicros {
       return const InvalidRate(RateError.malformed);
     }
 
-    final match = RegExp(r'^(\d*)(?:\.(\d*))?$').firstMatch(trimmed);
+    final match = _ratePattern.firstMatch(trimmed);
     if (match == null) {
       return const InvalidRate(RateError.malformed);
     }
 
     final whole = match.group(1)!;
     final fraction = match.group(2) ?? '';
-    if (whole.isEmpty && fraction.isEmpty) {
-      return const InvalidRate(RateError.empty);
-    }
 
-    final trimmedWhole = whole.replaceFirst(RegExp(r'^0+'), '');
+    final trimmedWhole = whole.replaceFirst(_leadingZeros, '');
     if (trimmedWhole.length > 9) {
       return const InvalidRate(RateError.tooManyIntegerDigits);
     }
@@ -166,14 +178,13 @@ final class PerUsdMicros {
     }
 
     final micros = wholeVal * 1000000 + fracVal;
-    if (micros <= 0) {
-      return const InvalidRate(RateError.nonPositive);
-    }
-    if (micros > maxPerUsdMicros) {
-      return const InvalidRate(RateError.outOfRange);
-    }
-
-    return ParsedRate(PerUsdMicros(micros));
+    return switch (validate(micros)) {
+      ValidatedRate(:final rate) => ParsedRate(rate),
+      RejectedRate(:final error) => switch (error) {
+        RateBoundError.nonPositive => const InvalidRate(RateError.nonPositive),
+        RateBoundError.outOfRange => const InvalidRate(RateError.outOfRange),
+      },
+    };
   }
 
   @override
