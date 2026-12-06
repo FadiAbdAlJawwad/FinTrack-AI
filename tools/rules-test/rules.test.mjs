@@ -30,6 +30,21 @@ const validUserDoc = (uid = 'alice') => ({
 });
 
 const asAlice = () => env.authenticatedContext('alice').firestore();
+const asBob = () => env.authenticatedContext('bob').firestore();
+const walletRef = (db, id = 'w1', uid = 'alice') =>
+  doc(db, `users/${uid}/wallets/${id}`);
+const validWallet = (overrides = {}) => ({
+  name: 'Cash',
+  kind: 'cash',
+  currency: 'USD',
+  openingBalanceMinor: 0,
+  status: 'active',
+  createdOn: '2026-12-06',
+  hasTransactions: false,
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -44,6 +59,64 @@ before(async () => {
 
 beforeEach(async () => env.clearFirestore());
 after(async () => env.cleanup());
+
+describe('wallets v2 create', () => {
+  test('I-24 valid wallet create is allowed', async () => {
+    await assertSucceeds(
+      setDoc(walletRef(asAlice()), validWallet()),
+    );
+  });
+
+  test('I-24 unknown kind is denied', async () => {
+    await assertFails(
+      setDoc(walletRef(asAlice()), validWallet({ kind: 'crypto' })),
+    );
+  });
+
+  test('I-24 unknown currency is denied', async () => {
+    await assertFails(
+      setDoc(walletRef(asAlice()), validWallet({ currency: 'EUR' })),
+    );
+  });
+
+  test('I-18 negative opening balance is denied', async () => {
+    await assertFails(
+      setDoc(walletRef(asAlice()), validWallet({ openingBalanceMinor: -1 })),
+    );
+  });
+
+  test('I-18 zero opening balance is allowed', async () => {
+    await assertSucceeds(
+      setDoc(
+        walletRef(asAlice()),
+        validWallet({ openingBalanceMinor: 0, kind: 'bank' }),
+      ),
+    );
+  });
+
+  test('I-24 extra field is denied', async () => {
+    await assertFails(
+      setDoc(walletRef(asAlice()), validWallet({ icon: 'payments' })),
+    );
+  });
+
+  test('P-13 create with hasTransactions true is denied', async () => {
+    await assertFails(
+      setDoc(walletRef(asAlice()), validWallet({ hasTransactions: true })),
+    );
+  });
+
+  test('ADR-0010/2 serverUpdatedAt other than request.time is denied', async () => {
+    await assertFails(
+      setDoc(
+        walletRef(asAlice()),
+        validWallet({
+          serverUpdatedAt: Timestamp.fromDate(new Date('2020-01-01T00:00:00Z')),
+        }),
+      ),
+    );
+  });
+});
 
 describe('users', () => {
   const userRef = (db, uid = 'alice') => doc(db, `users/${uid}`);
