@@ -2,16 +2,19 @@
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-20 · Branch: `feat/b-20-kernel-hardening-rates` · Plan: `docs/work/B-20-plan.md` · Updated: 2026-12-05
+Story: B-20 · Branch: `feat/b-20-kernel-hardening-rates` · Plan: `docs/work/B-20-plan.md` · Updated: 2026-12-06
 
 ## Done
 - Block opened: progress reset, plan (Research + Plan, owner approved D1–D4), lesson 2026-11-19 extended (G-5 recurrence at B-07), 05 §7 B-07 done and B-20 doing, `docs/work/B-07-plan.md` deleted (repo-map: plan deleted when the item merges).
+- H1–H4 contracts complete: 26 I-28 tests added to `test/domain/rates/per_usd_micros_test.dart`.
+- H5 implementation complete: `PerUsdMicros.validate` implemented, `PerUsdMicros(int)` factory and `parse` delegate bound checks to `validate`, 32-character text cap added, RegExps hoisted to static final fields, unreachable `whole.isEmpty && fraction.isEmpty` check removed.
+- H6 docs: `03-domain` I-28 row + "I-28 Rate text" subsection (MSE doc 21 text), `lib/data/AGENTS.md` folder rule (MSE-3), 05 §9 OI-6 and OI-9 closed.
 
 ## Decisions made in this story
 - P-1..P-8 in the plan. D1 parts H1–H6; D2 KR-2, KR-3 not fixed here; D3 B-07 plan deleted; D4 branch name (owner 2026-12-05).
 
 ## Next
-- H1 contract prompt (renames + trim, empty, lenient forms).
+- Close: full owner gate on a clean tree; run `evals/tasks.md` (a folder `AGENTS.md` was added, docs/index.md); push; PR title `feat(B-20): rate validate, text cap and I-28 characterization` (set before "Squash and merge", G-5); test count 603 → 610 → 616 → 623 → 629.
 
 ## Open questions
 - MSE: KR-1 `Money` bound is assert-only (behavior change if enforced); OI rows for KR-2, KR-3, KR-4 (plan, Kernel re-review).

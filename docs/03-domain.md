@@ -182,6 +182,22 @@ Notes
 | I-25 | All versions of one category's budget share one currency: the owner's display currency when the first version was created                                                                                                                              | AC-12.6           | Domain                                                |
 | I-26 | Deleting a custom category deletes all its budget versions                                                                                                                                                                                             | AC-13.4           | Domain + Data (same batch)                            |
 | I-27 | An archived wallet's name, kind, and opening balance cannot be edited; an active wallet's can (AC-03.8)                                                                                                                                                | AC-03.8, AC-04.3  | Domain                                                |
+| I-28 | Text given to `PerUsdMicros.parse` follows the rate-text rule (subsection "I-28 Rate text")                                                                                                                                                            | ADR-0009          | Domain                                                |
+
+### I-28 Rate text (input of `PerUsdMicros.parse`)
+Steps, in order:
+1. Text longer than 32 characters → `RateError.malformed`.
+2. Leading and trailing whitespace is removed (`String.trim`, Unicode whitespace). Nothing left → `empty`.
+3. `.` alone → `malformed`.
+4. Leading `-`: if the rest is digits with an optional fraction and at least one digit → `nonPositive`; otherwise `malformed`.
+5. Leading `+` → `malformed`.
+6. The text must be `digits [ "." digits ]`, with ASCII digits `0`–`9`; either side of the dot may be empty, not both. Otherwise `malformed` (exponent form, hex, inner whitespace, comma, non-ASCII digits).
+   Accepted examples: `1.5`, `.5` (= 0.5), `1.` (= 1), `0000000001` (= 1).
+7. ADR-0009: leading zeros stripped; more than 9 integer digits → `tooManyIntegerDigits`; half-up on the 7th decimal; result checked by `PerUsdMicros.validate`: 0 → `nonPositive`, above 10^12 → `outOfRange`.
+
+Lenient forms (whitespace, `.5`, `1.`) are accepted because each denotes the same value as its canonical text.
+Producer: the Frankfurter client in `lib/data` (ADR-0005 B) turns each decoded JSON number into text with one function (`int` and finite `double` → `toString()`) and passes the text to `parse`; no arithmetic, comparison or rounding on the decoded `double`.
+Executable spec: the `I-28` tests in `test/domain/rates/per_usd_micros_test.dart`.
 
 ---
 
