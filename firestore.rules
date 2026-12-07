@@ -1,12 +1,15 @@
 rules_version = '2';
 
-// Schema-validated rules for FinTrack AI.
-// No get()/exists()/getAfter(): every rule is evaluated without extra reads.
+// Schema-validated rules v2 for FinTrack AI.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+
+    function stamped() {
+      return request.resource.data.serverUpdatedAt == request.time;
     }
 
     // ---- users/{userId} -------------------------------------------------
@@ -34,64 +37,224 @@ service cloud.firestore {
       allow create: if isOwner(userId) && validUser(request.resource.data, userId);
       allow update: if isOwner(userId) && validUser(request.resource.data, userId)
                     && request.resource.data.createdAt == resource.data.createdAt;
-      // No client deletes of the user document: the app never deletes it.
 
-      // ---- users/{userId}/transactions/{txId} ---------------------------
-      // Mirrors TransactionDto.toMap() and the domain enums.
-      function validTransaction(data, txId) {
-        return data.keys().hasOnly(['id', 'amountMinor', 'currency', 'type',
-                                    'category', 'title', 'date', 'walletId'])
-          && data.keys().hasAll(['id', 'amountMinor', 'currency', 'type',
-                                 'category', 'title', 'date', 'walletId'])
-          && data.id == txId
-          && data.amountMinor is int
-          && data.amountMinor > 0
-          && data.amountMinor <= 1000000000000
-          && data.currency in ['USD', 'JOD', 'ILS']
-          && data.type in ['income', 'expense']
-          && data.category in ['food', 'transport', 'shopping', 'salary',
-                               'entertainment', 'other']
-          && data.title is string && data.title.size() <= 500
-          && data.date is string
-          && data.date.size() >= 10 && data.date.size() <= 40
-          && data.walletId is string && data.walletId.size() <= 100;
+      // ---- Common validators --------------------------------------------
+      function validCurrency(c) {
+        return c in ['USD', 'JOD', 'ILS'];
       }
 
-      match /transactions/{txId} {
-        allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId)
-          && validTransaction(request.resource.data, txId);
+      function validMoney(m) {
+        return m is int && m > 0 && m <= 1000000000000;
+      }
+
+      function validDate(d) {
+        return d is string && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
       }
 
       // ---- users/{userId}/wallets/{walletId} ----------------------------
-      // Mirrors WalletModel.toJson() plus the embedded document id.
-      function validWallet(data, walletId) {
-        return data.keys().hasOnly(['id', 'name', 'icon', 'isDefault', 'type', 'openingBalanceMinor', 'openingBalanceCurrency'])
-          && data.keys().hasAll(['id', 'name', 'icon', 'isDefault'])
-          && data.id == walletId
-          && data.name is string
-          && data.name.size() >= 1 && data.name.size() <= 50
-          && data.icon is string
-          && data.icon.size() >= 1 && data.icon.size() <= 40
-          && data.isDefault is bool
-          && (!('type' in data) || data.type in ['cash', 'bank', 'eWallet'])
-          && (!('openingBalanceMinor' in data) || 'openingBalanceCurrency' in data)
-          && (!('openingBalanceCurrency' in data) || 'openingBalanceMinor' in data)
-          && (!('openingBalanceMinor' in data) || (
-               data.openingBalanceMinor is int
-               && data.openingBalanceMinor > 0
-               && data.openingBalanceMinor <= 1000000000000
-               && data.openingBalanceCurrency in ['USD', 'JOD', 'ILS']
-             ));
+      function validWallet(data) {
+        return data.keys().hasOnly(['name', 'kind', 'currency', 'openingBalanceMinor', 'status', 'createdOn', 'hasTransactions', 'deleted', 'serverUpdatedAt'])
+          && data.keys().hasAll(['name', 'kind', 'currency', 'openingBalanceMinor', 'status', 'createdOn', 'hasTransactions', 'deleted', 'serverUpdatedAt'])
+          && data.name is string && data.name.matches('(?s)^.{1,50}$')
+          && data.kind in ['cash', 'eWallet', 'bank']
+          && validCurrency(data.currency)
+          && data.openingBalanceMinor is int && data.openingBalanceMinor >= 0 && data.openingBalanceMinor <= 1000000000000
+          && data.status in ['active', 'archived']
+          && validDate(data.createdOn)
+          && data.hasTransactions is bool
+          && data.deleted is bool;
       }
 
       match /wallets/{walletId} {
-        allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId)
-          && validWallet(request.resource.data, walletId);
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && stamped()
+          && validWallet(request.resource.data)
+          && request.resource.data.hasTransactions == false
+          && request.resource.data.deleted == false;
+        allow update: if isOwner(userId)
+          && stamped()
+          && resource.data.deleted == false
+          && validWallet(request.resource.data)
+          && request.resource.data.currency == resource.data.currency
+          && !(resource.data.hasTransactions == true && request.resource.data.hasTransactions == false)
+          && (request.resource.data.deleted == false
+              || (resource.data.hasTransactions == false
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'serverUpdatedAt'])));
+      }
+
+      // ---- users/{userId}/transactions/{txId} ---------------------------
+      function validIncomeExpenseSchema(data) {
+        return data.keys().hasAll(['kind', 'date', 'walletId', 'categoryId', 'amountMinor', 'currency', 'deleted', 'serverUpdatedAt'])
+          && (data.kind == 'income'
+              ? data.keys().hasOnly(['kind', 'date', 'note', 'walletId', 'categoryId', 'amountMinor', 'currency', 'deleted', 'serverUpdatedAt'])
+              : data.keys().hasOnly(['kind', 'date', 'note', 'walletId', 'categoryId', 'amountMinor', 'currency', 'transferId', 'deleted', 'serverUpdatedAt']))
+          && data.kind in ['income', 'expense']
+          && validDate(data.date)
+          && (!('note' in data) || (data.note is string && data.note.matches('(?s)^.{1,500}$')))
+          && data.walletId is string
+          && data.categoryId is string
+          && validMoney(data.amountMinor)
+          && validCurrency(data.currency)
+          && (!('transferId' in data) || data.transferId is string)
+          && data.deleted is bool;
+      }
+
+      function validTransferSchema(data) {
+        return data.keys().hasAll(['kind', 'date', 'fromWalletId', 'toWalletId', 'amountSentMinor', 'sentCurrency', 'amountReceivedMinor', 'receivedCurrency', 'deleted', 'serverUpdatedAt'])
+          && data.keys().hasOnly(['kind', 'date', 'note', 'fromWalletId', 'toWalletId', 'amountSentMinor', 'sentCurrency', 'amountReceivedMinor', 'receivedCurrency', 'deleted', 'serverUpdatedAt'])
+          && data.kind == 'transfer'
+          && validDate(data.date)
+          && (!('note' in data) || (data.note is string && data.note.matches('(?s)^.{1,500}$')))
+          && data.fromWalletId is string
+          && data.toWalletId is string
+          && data.fromWalletId != data.toWalletId
+          && validMoney(data.amountSentMinor)
+          && validCurrency(data.sentCurrency)
+          && validMoney(data.amountReceivedMinor)
+          && validCurrency(data.receivedCurrency)
+          && (data.sentCurrency != data.receivedCurrency || data.amountReceivedMinor == data.amountSentMinor)
+          && data.deleted is bool;
+      }
+
+      function validTransactionSchema(data) {
+        return validIncomeExpenseSchema(data) || validTransferSchema(data);
+      }
+
+      function walletRef(wId) {
+        return /databases/$(database)/documents/users/$(userId)/wallets/$(wId);
+      }
+
+      function validIncomeExpenseWalletOnCreate(data) {
+        return existsAfter(walletRef(data.walletId))
+          && getAfter(walletRef(data.walletId)).data.deleted == false
+          && getAfter(walletRef(data.walletId)).data.currency == data.currency
+          && getAfter(walletRef(data.walletId)).data.status == 'active'
+          && getAfter(walletRef(data.walletId)).data.hasTransactions == true;
+      }
+
+      function validIncomeExpenseWalletOnUpdate(newData, oldData) {
+        return existsAfter(walletRef(newData.walletId))
+          && getAfter(walletRef(newData.walletId)).data.deleted == false
+          && getAfter(walletRef(newData.walletId)).data.currency == newData.currency
+          && (newData.walletId == oldData.walletId || getAfter(walletRef(newData.walletId)).data.status == 'active');
+      }
+
+      function validTransferWalletsOnCreate(data) {
+        return existsAfter(walletRef(data.fromWalletId))
+          && getAfter(walletRef(data.fromWalletId)).data.deleted == false
+          && getAfter(walletRef(data.fromWalletId)).data.currency == data.sentCurrency
+          && getAfter(walletRef(data.fromWalletId)).data.status == 'active'
+          && getAfter(walletRef(data.fromWalletId)).data.hasTransactions == true
+          && existsAfter(walletRef(data.toWalletId))
+          && getAfter(walletRef(data.toWalletId)).data.deleted == false
+          && getAfter(walletRef(data.toWalletId)).data.currency == data.receivedCurrency
+          && getAfter(walletRef(data.toWalletId)).data.status == 'active'
+          && getAfter(walletRef(data.toWalletId)).data.hasTransactions == true;
+      }
+
+      function validTransferWalletsOnUpdate(newData, oldData) {
+        return existsAfter(walletRef(newData.fromWalletId))
+          && getAfter(walletRef(newData.fromWalletId)).data.deleted == false
+          && getAfter(walletRef(newData.fromWalletId)).data.currency == newData.sentCurrency
+          && (newData.fromWalletId == oldData.fromWalletId || getAfter(walletRef(newData.fromWalletId)).data.status == 'active')
+          && existsAfter(walletRef(newData.toWalletId))
+          && getAfter(walletRef(newData.toWalletId)).data.deleted == false
+          && getAfter(walletRef(newData.toWalletId)).data.currency == newData.receivedCurrency
+          && (newData.toWalletId == oldData.toWalletId || getAfter(walletRef(newData.toWalletId)).data.status == 'active');
+      }
+
+      match /transactions/{txId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && stamped()
+          && request.resource.data.deleted == false
+          && validTransactionSchema(request.resource.data)
+          && (request.resource.data.kind in ['income', 'expense']
+              ? validIncomeExpenseWalletOnCreate(request.resource.data)
+              : validTransferWalletsOnCreate(request.resource.data));
+        allow update: if isOwner(userId)
+          && stamped()
+          && resource.data.deleted == false
+          && validTransactionSchema(request.resource.data)
+          && request.resource.data.kind == resource.data.kind
+          && (request.resource.data.kind in ['income', 'expense']
+              ? validIncomeExpenseWalletOnUpdate(request.resource.data, resource.data)
+              : validTransferWalletsOnUpdate(request.resource.data, resource.data));
+      }
+
+      // ---- users/{userId}/categories/{categoryId} ----------------------
+      function validCategory(data) {
+        return data.keys().hasAll(['name', 'type', 'isDefault', 'deleted', 'serverUpdatedAt'])
+          && data.keys().hasOnly(['name', 'type', 'isDefault', 'systemKey', 'deleted', 'serverUpdatedAt'])
+          && data.name is string && data.name.matches('(?s)^.{1,50}$')
+          && data.type in ['expense', 'income']
+          && data.isDefault is bool
+          && (!('systemKey' in data) || data.systemKey in ['fees', 'otherExpense', 'otherIncome'])
+          && data.deleted is bool;
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && stamped()
+          && validCategory(request.resource.data)
+          && request.resource.data.deleted == false;
+        allow update: if isOwner(userId)
+          && stamped()
+          && resource.data.deleted == false
+          && validCategory(request.resource.data)
+          && request.resource.data.type == resource.data.type;
+      }
+
+      // ---- users/{userId}/budgets/{budgetId} ----------------------------
+      function validBudget(data) {
+        return data.keys().hasAll(['categoryId', 'limitMinor', 'currency', 'effectiveFrom', 'deleted', 'serverUpdatedAt'])
+          && data.keys().hasOnly(['categoryId', 'limitMinor', 'currency', 'effectiveFrom', 'deleted', 'serverUpdatedAt'])
+          && data.categoryId is string
+          && validMoney(data.limitMinor)
+          && validCurrency(data.currency)
+          && data.effectiveFrom is string
+          && data.deleted is bool;
+      }
+
+      match /budgets/{budgetId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && stamped()
+          && validBudget(request.resource.data)
+          && request.resource.data.deleted == false;
+        allow update: if isOwner(userId)
+          && stamped()
+          && resource.data.deleted == false
+          && validBudget(request.resource.data);
+      }
+
+      // ---- users/{userId}/preferences/{prefId} --------------------------
+      function validPreferences(data) {
+        return data.keys().hasAll(['displayCurrency', 'serverUpdatedAt'])
+          && data.keys().hasOnly(['displayCurrency', 'walletAppearance', 'serverUpdatedAt'])
+          && validCurrency(data.displayCurrency)
+          && (!('walletAppearance' in data) || data.walletAppearance is string);
+      }
+
+      match /preferences/{prefId} {
+        allow read: if isOwner(userId) && prefId == 'main';
+        allow create: if isOwner(userId)
+          && prefId == 'main'
+          && stamped()
+          && validPreferences(request.resource.data);
+        allow update: if isOwner(userId)
+          && prefId == 'main'
+          && stamped()
+          && validPreferences(request.resource.data);
+      }
+
+      // ---- users/{userId}/rates/{rateId} --------------------------------
+      match /rates/{rateId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
       }
     }
-
-    // Everything else is denied by default (no matching allow).
   }
 }
