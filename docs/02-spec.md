@@ -1,11 +1,12 @@
 # 02-spec — FinTrack-AI
 
-Status: Accepted v1.6 · 2026-11-15 · Owner: Fadi Abd AlJawwad
+Status: Accepted v1.7 · 2026-12-07 · Owner: Fadi Abd AlJawwad
 Changes in v1.1: test-immutability rule added to Conventions.
 Changes in v1.2 (from 03-domain review): account creation ACs (AC-01.6, AC-01.7); "transfer fee" wording; AC-04.3 wording; category renaming listed as Not now.
 Changes in v1.3 (from architecture review): AC-04.8 arrival order; AC-03.7 wallet appearance; AC-08.7 image budget; "outdated" measured from the last successful refresh (AC-10.4, BR-17, MSG-10); NFR-02 split into voice and receipt; network assumption.
 Changes in v1.4 (final review, `claude/fintrack/06-final-review.md`): AC-01.8 sign-out with pending changes; AC-03.8 edit wallet; AC-04.1 never-used wallets only; AC-04.3 and AC-04.9 archived-wallet edits; AC-11.5 weekend gaps are exact; MSG-15.
 Changes in v1.5 (owner, 2026-11-15, S03 §22): digits, separators, and month names (BR-30..BR-32, AC-05.8..AC-05.10, NFR-10).
+Changes in v1.7 (MSE 29, B-08): AC-13.4 and AC-13.6 "shown under Other" (ADR-0013); AC-13.7 category name length.
 Changes in v1.6 (FinTrack project review, owner 2026-11-15): MSG-16 for unexpected failures; `,` grouping in BR-30 approved.
 Source of truth above this file: `docs/01-brief.md` (Accepted v1.2). Where they conflict, the brief wins until this spec is accepted.
 Review log: Gemini skeptical-tester review of v1, accepted/rejected items recorded in `claude/fintrack/02-spec-review-v1.md`.
@@ -197,9 +198,10 @@ As the owner, I want my own categories in addition to defaults, so that reports 
 - **AC-13.1 (defaults)** Given a new account, when the owner opens categories, then default expense and income categories exist, including "Fees" and "Other". `[PROPOSED]`
 - **AC-13.2 (typed)** Given the owner creates an expense category, when they record income, then that category is not offered. `[PROPOSED]`
 - **AC-13.3 (unhappy: duplicate)** Given a category with the same name and type exists (case-insensitive), when the owner creates it, then the name is invalid. `[PROPOSED]`
-- **AC-13.4 (delete custom)** Given a custom category with transactions, when the owner deletes it and confirms, then its transactions move to "Other" and its budget is removed. `[PROPOSED]`
+- **AC-13.4 (delete custom)** Given a custom category with transactions, when the owner deletes it and confirms, then its transactions are shown under "Other" and its budget is removed. `[PROPOSED]`
 - **AC-13.5 (unhappy: delete default)** Given a default category, when the owner tries to delete it, then deletion is not offered. `[PROPOSED]`
-- **AC-13.6 (offline race)** Given device A deleted category "Coffee" offline and device B recorded "Coffee" expenses offline, when both sync, then B's expenses move to "Other". `[DERIVED: AC-13.4]`
+- **AC-13.6 (offline race)** Given device A deleted category "Coffee" offline and device B recorded "Coffee" expenses offline, when both sync, then B's expenses are shown under "Other". `[DERIVED: AC-13.4]`
+- **AC-13.7 (unhappy: name length)** Given the owner creates a category, when the name after trimming is empty or longer than 50 characters, then the name is invalid. `[PROPOSED]`
 
 ### US-14 — Offline use and sync
 As the owner, I want the app to work without internet, so that connectivity never stops me recording.

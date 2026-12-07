@@ -1,17 +1,21 @@
-# Progress — B-03 Spike N-5: Frankfurter v2 historical range request
+# Progress — B-08 Categories (US-13) + sign-up seeding (M-10)
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-03 · Branch: to be decided in the plan (G-1: a spike adds no behavior) · Plan: `docs/work/B-03-plan.md` (not written yet) · Updated: 2026-12-07
+Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branch; carries `178f876`) · Plan: `docs/work/B-08-plan.md` (next commit) · Updated: 2026-12-07
 
 ## Done
-- Block opened: progress reset, 05 §7 B-06 done (merged `5730ee2`) and B-03 doing, `docs/work/B-06-plan.md` deleted (repo-map: plan deleted when the item merges), lesson 2026-11-19 extended (G-5 broken a third time at B-06).
+- B-03 closed: 05 §7 B-03 done, findings and ADR-0012 status in OI-17 (MSE 28 Q6). ADR-0012 enters only as Accepted, after N5-4 (≥ 2026-12-09).
+- Block opened: progress reset, 05 §7 B-08 doing, Depends edits (MSE 21 Q10: B-08 → B-07; B-12 → kernel, B-03, B-20; B-15 + B-06), B-18 gains the AC-13.6 test.
+- MSE 29 applied: ADR-0013 (Accepted 2026-12-07); 02 v1.7 (AC-13.4, AC-13.6 wording, AC-13.7); 03 I-22 and Category lifecycle; OI-16 closed, OI-13 decided, OI-17..OI-20 added.
 
 ## Decisions made in this story
-- B-03 picked as the next story (owner 2026-12-07).
+- Owner 2026-12-07: P-1 branch name; P-2 docs commit content; P-3 fixed ids for default categories, seed = insert-or-ignore + outbox; P-4 `CategoryName` trim, 1..50 code points; P-5 AC-13.2 domain + store part here, record-income UI in B-09.
+- MSE 29: Q1 default names from ARB by id, stored `name` = key, I-12 compares with ar and en text; Q2 defaults Food, Transport, Shopping, Entertainment, Fees, Other (expense), Salary, Other (income); Q3 `ensure` categories at session start, outbox only for inserted rows; Q5 + ADR-0013 deleted or missing category read as Other, delete writes no transaction; Q6 AC-13.6 test in B-18, single-device test here; Q8 AC-01.6 router change here.
+- MSE 29 Q4, W3–W5: no `baseCurrency` write; no `preferences/main` at creation; AC-01.6 ILS = domain default `displayCurrencyOf(null)` only, UI in B-13 (OI-19); user doc create-if-absent (`runTransaction`) at sign-up and session start, typed failure, never blocks (OI-18).
 
 ## Next
-- Plan: spike question, probe method, output (finding in ADR-0005 terms for B-12), branch or docs-only per G-1.
+- `docs(B-08): plan` with contract parts; then contract part 1.
 
 ## Open questions
 - MSE (B-06 R9): moving a transaction into a wallet whose `hasTransactions` is false is allowed (ADR-0008 checks exists, not deleted, not archived only), so that wallet stays deletable (I-14) while it holds a transaction. Require the flag on move (writer flags it in the same batch) or accept?
@@ -27,6 +31,5 @@ Story: B-03 · Branch: to be decided in the plan (G-1: a spike adds no behavior)
 - MSE Q15: "Operations per collection" and "Outbox `keys` per collection" tables live only in `docs/work/B-02-plan.md`; record them in an amending ADR, then delete the plan file.
 - MSE Q2c (from B-02): domain-level failure type for `CorruptStoredValueException` if features must handle it.
 - MSE (from B-02, before US-14): F1 no `held` → `pending` transition in ADR-0010; F2 Firestore codes outside rule 7 have no class; F3 `preferences` create is `set`, a write before first restore overwrites the other device's document.
-- B-08 research: M-10 seeding writes Firestore directly or local + outbox (MSE 21 Q10).
 - Moved out of B-07: S1 to B-14/B-18; S2, S5 to B-10/B-11. Optional: unsorted import in `create_wallet_flow_test.dart`; fix when the file is next touched.
 - Debt (ADR-0007): legacy `rateBetween` returns `double` (`period_totals_provider.dart`, `add_transaction_bottom_sheet.dart`); replaced in B-12/B-13.
