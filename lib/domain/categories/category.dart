@@ -46,9 +46,16 @@ final class CategoryName {
   final String value;
   static const maxCodePoints = 50;
 
-  /// Trims, then 1..50 Unicode code points (AC-13.7, P-4).
-  static CategoryNameResult parse(String raw) =>
-      throw UnimplementedError('C1a');
+  static CategoryNameResult parse(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      return const InvalidCategoryName(CategoryNameError.empty);
+    }
+    if (trimmed.runes.length > maxCodePoints) {
+      return const InvalidCategoryName(CategoryNameError.tooLong);
+    }
+    return ValidCategoryName(CategoryName._(trimmed));
+  }
 
   @override
   bool operator ==(Object other) =>
