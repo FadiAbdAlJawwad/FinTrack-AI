@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/categories/category.dart';
 import '../../domain/categories/category_store.dart';
+import '../../domain/categories/delete_category_result.dart';
 import 'app_database.dart';
 import 'categories_writer.dart';
 import 'corrupt_stored_value_exception.dart';
@@ -39,6 +40,10 @@ class DriftCategoryStore implements CategoryStore {
         .map((row) => row.name)
         .get();
   }
+
+  @override
+  Future<DeleteCategoryResult> deleteCustom(String id) =>
+      throw UnimplementedError('C3b');
 
   CategoryDto _toDto(Category c) {
     return CategoryDto(
