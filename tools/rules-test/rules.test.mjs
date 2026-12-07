@@ -136,6 +136,16 @@ const validPreferences = (overrides = {}) => ({
   serverUpdatedAt: serverTimestamp(),
   ...overrides,
 }); // no walletAppearance (nullable; null fields are dropped on the wire)
+const rateRef = (db, id = '2026-12-06_ILS', uid = 'alice') =>
+  doc(db, `users/${uid}/rates/${id}`);
+const validRate = (overrides = {}) => ({
+  date: '2026-12-06',
+  currency: 'ILS',
+  perUsdMicros: 3650000,
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -548,6 +558,13 @@ describe('categories, budgets and preferences', () => {
     await assertFails(
       setDoc(preferencesRef(db), validPreferences({ theme: 'dark' })),
     );
+  });
+});
+
+describe('rates', () => {
+  test('P-2 rate create is denied until B-12', async () => {
+    const db = asAlice();
+    await assertFails(setDoc(rateRef(db), validRate()));
   });
 });
 
