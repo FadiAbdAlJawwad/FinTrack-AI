@@ -146,6 +146,14 @@ const validRate = (overrides = {}) => ({
   serverUpdatedAt: serverTimestamp(),
   ...overrides,
 });
+const seedBudget = (data = validBudget(), id = 'b1', uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(budgetRef(ctx.firestore(), id, uid), data),
+  );
+const seedPreferences = (data = validPreferences(), uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(preferencesRef(ctx.firestore(), uid), data),
+  );
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -565,6 +573,67 @@ describe('rates', () => {
   test('P-2 rate create is denied until B-12', async () => {
     const db = asAlice();
     await assertFails(setDoc(rateRef(db), validRate()));
+  });
+});
+
+describe('closed sets, formats and update paths', () => {
+  test('I-24 wallet createdOn not in YYYY-MM-DD form is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(walletRef(db), validWallet({ createdOn: '06/12/2026' })),
+    );
+  });
+
+  test('I-24 wallet status outside the closed set is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(walletRef(db), validWallet({ status: 'frozen' })),
+    );
+  });
+
+  test('I-24 unknown category systemKey is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(categoryRef(db), validCategory({ isDefault: true, systemKey: 'bonus' })),
+    );
+  });
+
+  test('I-05 receivedCurrency other than the destination wallet currency is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet({ currency: 'JOD' }), 'w2');
+    await assertFails(transferBatch(db));
+  });
+
+  test('ADR-0003 update of a deleted category is denied', async () => {
+    const db = asAlice();
+    await seedCategory(validCategory({ deleted: true }));
+    await assertFails(
+      updateDoc(categoryRef(db), { name: 'Tea', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('I-17 budget limit update is allowed', async () => {
+    const db = asAlice();
+    await seedBudget();
+    await assertSucceeds(
+      updateDoc(budgetRef(db), { limitMinor: 60000, serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('I-24 preferences display currency update is allowed', async () => {
+    const db = asAlice();
+    await seedPreferences();
+    await assertSucceeds(
+      updateDoc(preferencesRef(db), { displayCurrency: 'JOD', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('ADR-0003 preferences document other than main is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(doc(db, 'users/alice/preferences/other'), validPreferences()),
+    );
   });
 });
 
