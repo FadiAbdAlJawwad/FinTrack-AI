@@ -1,4 +1,4 @@
-// ignore_for_file: unused_field, unused_import
+import 'dart:convert';
 
 import 'app_database.dart';
 import 'drift_unit_of_work.dart';
@@ -16,9 +16,73 @@ class CategoriesWriter {
   /// in input order. One outbox row holding one `set` write and one key
   /// `categories/<id>` per inserted row; no outbox row when none is inserted.
   /// Returns the inserted ids in input order.
-  Future<List<String>> insertMissing(List<CategoryDto> categories) =>
-      throw UnimplementedError('C2b');
+  Future<List<String>> insertMissing(List<CategoryDto> categories) async {
+    assertInUnitOfWork();
+    if (categories.isEmpty) {
+      return const [];
+    }
+
+    final inputIds = categories.map((c) => c.id).toList();
+    final existingRows = await (_db.select(
+      _db.categories,
+    )..where((c) => c.id.isIn(inputIds))).get();
+    final existingIds = existingRows.map((r) => r.id).toSet();
+
+    final missing = categories
+        .where((c) => !existingIds.contains(c.id))
+        .toList();
+    if (missing.isEmpty) {
+      return const [];
+    }
+
+    for (final dto in missing) {
+      await _db.into(_db.categories).insert(dto);
+    }
+
+    await _writeOutbox(missing);
+
+    return missing.map((c) => c.id).toList();
+  }
 
   /// ADR-0010/5. Plain insert (an existing id throws, never overwrites) + one outbox row with one `set` write.
-  Future<void> create(CategoryDto category) => throw UnimplementedError('C2b');
+  Future<void> create(CategoryDto category) async {
+    assertInUnitOfWork();
+    await _db.into(_db.categories).insert(category);
+    await _writeOutbox([category]);
+  }
+
+  Map<String, dynamic> _setData(CategoryDto c) {
+    return {
+      'name': c.name,
+      'type': c.type,
+      'isDefault': c.isDefault,
+      if (c.systemKey != null) 'systemKey': c.systemKey,
+      'deleted': c.deleted,
+    };
+  }
+
+  Future<void> _writeOutbox(List<CategoryDto> dtos) async {
+    final writes = dtos
+        .map(
+          (dto) => {
+            'collection': 'categories',
+            'docId': dto.id,
+            'op': 'set',
+            'data': _setData(dto),
+          },
+        )
+        .toList();
+
+    final keys = dtos.map((dto) => 'categories/${dto.id}').toList();
+
+    await _db
+        .into(_db.outbox)
+        .insert(
+          OutboxCompanion.insert(
+            writes: jsonEncode(writes),
+            keys: jsonEncode(keys),
+            createdAt: _utcNow().millisecondsSinceEpoch,
+          ),
+        );
+  }
 }
