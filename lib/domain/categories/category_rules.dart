@@ -48,10 +48,28 @@ NewCategoryValidation validateNewCategory({
   required CategoryType type,
   required Iterable<String> takenNames,
   required Iterable<String> reservedNames,
-}) => throw UnimplementedError('C1b');
+}) {
+  final parseResult = CategoryName.parse(name);
+  switch (parseResult) {
+    case ValidCategoryName(:final value):
+      final key = value.value.toLowerCase();
+      final isDuplicate =
+          takenNames.any((t) => t.trim().toLowerCase() == key) ||
+          reservedNames.any((r) => r.trim().toLowerCase() == key);
+      if (isDuplicate) {
+        return const InvalidNewCategory(CategoryFieldError.duplicateName);
+      }
+      return ValidNewCategory(value, type);
+    case InvalidCategoryName(:final error):
+      return InvalidNewCategory(switch (error) {
+        CategoryNameError.empty => CategoryFieldError.empty,
+        CategoryNameError.tooLong => CategoryFieldError.tooLong,
+      });
+  }
+}
 
 /// I-10, AC-13.2: categories of [type] only, in input order.
 List<Category> categoriesOffered(
   Iterable<Category> categories,
   CategoryType type,
-) => throw UnimplementedError('C1b');
+) => List.unmodifiable(categories.where((c) => c.type == type));

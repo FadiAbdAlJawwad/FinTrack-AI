@@ -9,6 +9,7 @@ Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branc
 - Block opened: progress reset, 05 §7 B-08 doing, Depends edits (MSE 21 Q10: B-08 → B-07; B-12 → kernel, B-03, B-20; B-15 + B-06), B-18 gains the AC-13.6 test.
 - MSE 29 applied: ADR-0013 (Accepted 2026-12-07); 02 v1.7 (AC-13.4, AC-13.6 wording, AC-13.7); 03 I-22 and Category lifecycle; OI-16 closed, OI-13 decided, OI-17..OI-20 added.
 - C1a implemented: CategoryName.parse and defaultCategories replace UnimplementedError('C1a') stubs; 7 C1a contract tests pass.
+- C1b implemented: validateNewCategory, categoriesOffered, displayCurrencyOf replace UnimplementedError('C1b') stubs; 7 C1b contract tests pass.
 
 ## Decisions made in this story
 - Owner 2026-12-07: P-1 branch name; P-2 docs commit content; P-3 fixed ids for default categories, seed = insert-or-ignore + outbox; P-4 `CategoryName` trim, 1..50 code points; P-5 AC-13.2 domain + store part here, record-income UI in B-09.
@@ -16,7 +17,7 @@ Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branc
 - MSE 29 Q4, W3–W5: no `baseCurrency` write; no `preferences/main` at creation; AC-01.6 ILS = domain default `displayCurrencyOf(null)` only, UI in B-13 (OI-19); user doc create-if-absent (`runTransaction`) at sign-up and session start, typed failure, never blocks (OI-18).
 
 ## Next
-- C1b contract. 
+- C2 contract. 
 
 ## Open questions
 - MSE (B-06 R9): moving a transaction into a wallet whose `hasTransactions` is false is allowed (ADR-0008 checks exists, not deleted, not archived only), so that wallet stays deletable (I-14) while it holds a transaction. Require the flag on move (writer flags it in the same batch) or accept?
