@@ -46,7 +46,7 @@ jobs:
           fail=0
           for c in $(git rev-list --reverse --no-merges "$first^".."$HEAD_SHA"); do
             subj=$(git log -1 --format=%s "$c")
-            files=$(git diff --name-only "$c^" "$c" -- test/ integration_test/)
+            files=$(git diff --name-only "$c^" "$c" -- test/ integration_test/ 'tools/rules-test/*.test.mjs')
             case "$subj" in
               contract\(*)
                 printf -- '- `%s` %s\n' "${c:0:7}" "$subj" >> "$GITHUB_STEP_SUMMARY"
@@ -65,3 +65,38 @@ jobs:
 
       - name: Run tests
         run: flutter test
+
+
+  rules-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/rules-test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: tools/rules-test/package-lock.json
+
+      - name: Set up Java (Firestore emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Cache emulator JAR
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('tools/rules-test/package-lock.json') }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rules tests (emulator, demo project)
+        run: npm test

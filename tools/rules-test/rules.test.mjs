@@ -17,28 +17,11 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-fintrack-rules-test';
 let env;
-
-const validTx = (id = 'tx1') => ({
-  id,
-  amountMinor: 1234,
-  currency: 'USD',
-  type: 'expense',
-  category: 'food',
-  title: 'Lunch',
-  date: '2026-10-03T12:30:00.000',
-  walletId: 'cash',
-});
-
-const validWallet = (id = 'cash') => ({
-  id,
-  name: 'Cash',
-  icon: 'payments',
-  isDefault: true,
-});
 
 const validUserDoc = (uid = 'alice') => ({
   fullName: 'Alice',
@@ -48,8 +31,129 @@ const validUserDoc = (uid = 'alice') => ({
 });
 
 const asAlice = () => env.authenticatedContext('alice').firestore();
-const txRef = (db, id = 'tx1', uid = 'alice') =>
+const asBob = () => env.authenticatedContext('bob').firestore();
+const walletRef = (db, id = 'w1', uid = 'alice') =>
+  doc(db, `users/${uid}/wallets/${id}`);
+const validWallet = (overrides = {}) => ({
+  name: 'Cash',
+  kind: 'cash',
+  currency: 'USD',
+  openingBalanceMinor: 0,
+  status: 'active',
+  createdOn: '2026-12-06',
+  hasTransactions: false,
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const seedWallet = (data = validWallet(), id = 'w1', uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(walletRef(ctx.firestore(), id, uid), data),
+  );
+const txRef = (db, id = 't1', uid = 'alice') =>
   doc(db, `users/${uid}/transactions/${id}`);
+const validTx = (overrides = {}) => ({
+  kind: 'expense',
+  date: '2026-12-06',
+  note: 'Lunch',
+  walletId: 'w1',
+  categoryId: 'c1',
+  amountMinor: 1500,
+  currency: 'USD',
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const txWithWalletFlag = (db, tx = validTx(), walletId = 'w1') => {
+  const batch = writeBatch(db);
+  batch.set(txRef(db), tx);
+  batch.update(walletRef(db, walletId), { hasTransactions: true, serverUpdatedAt: serverTimestamp() });
+  return batch.commit();
+};
+const seedTx = (data = validTx(), id = 't1', uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(txRef(ctx.firestore(), id, uid), data),
+  );
+const archivedWallet = (overrides = {}) =>
+  validWallet({ status: 'archived', hasTransactions: true, ...overrides });
+const validTransfer = (overrides = {}) => ({
+  kind: 'transfer',
+  date: '2026-12-06',
+  fromWalletId: 'w1',
+  toWalletId: 'w2',
+  amountSentMinor: 10000,
+  sentCurrency: 'USD',
+  amountReceivedMinor: 10000,
+  receivedCurrency: 'USD',
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const validFee = (overrides = {}) =>
+  validTx({ categoryId: 'cat-fees', amountMinor: 50, transferId: 't1', ...overrides });
+const transferBatch = (
+  db,
+  { transfer = validTransfer(), fee = null, flagWallets = ['w1', 'w2'] } = {},
+) => {
+  const batch = writeBatch(db);
+  batch.set(txRef(db, 't1'), transfer);
+  if (fee) batch.set(txRef(db, 't2'), fee);
+  for (const id of flagWallets) {
+    batch.update(walletRef(db, id), { hasTransactions: true, serverUpdatedAt: serverTimestamp() });
+  }
+  return batch.commit();
+};
+const categoryRef = (db, id = 'c1', uid = 'alice') =>
+  doc(db, `users/${uid}/categories/${id}`);
+const validCategory = (overrides = {}) => ({
+  name: 'Coffee',
+  type: 'expense',
+  isDefault: false,
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const deleteMarker = () => ({ deleted: true, serverUpdatedAt: serverTimestamp() });
+const seedCategory = (data = validCategory(), id = 'c1', uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(categoryRef(ctx.firestore(), id, uid), data),
+  );
+const budgetRef = (db, id = 'b1', uid = 'alice') =>
+  doc(db, `users/${uid}/budgets/${id}`);
+const validBudget = (overrides = {}) => ({
+  categoryId: 'c1',
+  limitMinor: 50000,
+  currency: 'USD',
+  effectiveFrom: '2026-12',
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const preferencesRef = (db, uid = 'alice') =>
+  doc(db, `users/${uid}/preferences/main`);
+const validPreferences = (overrides = {}) => ({
+  displayCurrency: 'USD',
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+}); // no walletAppearance (nullable; null fields are dropped on the wire)
+const rateRef = (db, id = '2026-12-06_ILS', uid = 'alice') =>
+  doc(db, `users/${uid}/rates/${id}`);
+const validRate = (overrides = {}) => ({
+  date: '2026-12-06',
+  currency: 'ILS',
+  perUsdMicros: 3650000,
+  deleted: false,
+  serverUpdatedAt: serverTimestamp(),
+  ...overrides,
+});
+const seedBudget = (data = validBudget(), id = 'b1', uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(budgetRef(ctx.firestore(), id, uid), data),
+  );
+const seedPreferences = (data = validPreferences(), uid = 'alice') =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(preferencesRef(ctx.firestore(), uid), data),
+  );
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -65,272 +169,471 @@ before(async () => {
 beforeEach(async () => env.clearFirestore());
 after(async () => env.cleanup());
 
-describe('transactions', () => {
-  test('owner can create a valid transaction', async () => {
-    await assertSucceeds(setDoc(txRef(asAlice()), validTx()));
-  });
-
-  test('owner can update a valid transaction (full map, like the app)', async () => {
-    const db = asAlice();
-    await assertSucceeds(setDoc(txRef(db), validTx()));
-    await assertSucceeds(updateDoc(txRef(db), { ...validTx(), amountMinor: 999 }));
-  });
-
-  test('JOD with three-decimal minor units is allowed', async () => {
+describe('wallets v2 create', () => {
+  test('I-24 valid wallet create is allowed', async () => {
     await assertSucceeds(
-      setDoc(txRef(asAlice()), { ...validTx(), currency: 'JOD', amountMinor: 1005 }),
+      setDoc(walletRef(asAlice()), validWallet()),
     );
   });
 
-  test('another user is denied', async () => {
-    const bob = env.authenticatedContext('bob').firestore();
-    await assertFails(setDoc(txRef(bob), validTx()));
-  });
-
-  test('another user cannot read', async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(txRef(ctx.firestore()), validTx());
-    });
-    const bob = env.authenticatedContext('bob').firestore();
-    await assertFails(getDoc(txRef(bob)));
-  });
-
-  test('unauthenticated is denied', async () => {
-    const anon = env.unauthenticatedContext().firestore();
-    await assertFails(setDoc(txRef(anon), validTx()));
-  });
-
-  test('zero amount is denied', async () => {
-    await assertFails(setDoc(txRef(asAlice()), { ...validTx(), amountMinor: 0 }));
-  });
-
-  test('negative amount is denied', async () => {
-    await assertFails(setDoc(txRef(asAlice()), { ...validTx(), amountMinor: -5 }));
-  });
-
-  test('amount above the cap is denied', async () => {
+  test('I-24 unknown kind is denied', async () => {
     await assertFails(
-      setDoc(txRef(asAlice()), { ...validTx(), amountMinor: 1000000000001 }),
+      setDoc(walletRef(asAlice()), validWallet({ kind: 'crypto' })),
     );
   });
 
-  test('amountMinor as a double is denied', async () => {
-    await assertFails(setDoc(txRef(asAlice()), { ...validTx(), amountMinor: 12.5 }));
-  });
-
-  test('unknown currency is denied', async () => {
-    await assertFails(setDoc(txRef(asAlice()), { ...validTx(), currency: 'EUR' }));
-  });
-
-  test('unknown type is denied', async () => {
-    await assertFails(setDoc(txRef(asAlice()), { ...validTx(), type: 'transfer' }));
-  });
-
-  test('unknown category is denied', async () => {
-    await assertFails(setDoc(txRef(asAlice()), { ...validTx(), category: 'crypto' }));
-  });
-
-  test('extra field is denied (including the legacy amount)', async () => {
-    await assertFails(setDoc(txRef(asAlice()), { ...validTx(), amount: 12.34 }));
-  });
-
-  test('missing field is denied', async () => {
-    const { walletId, ...withoutWallet } = validTx();
-    await assertFails(setDoc(txRef(asAlice()), withoutWallet));
-  });
-
-  test('id different from the document id is denied', async () => {
-    await assertFails(setDoc(txRef(asAlice(), 'tx1'), validTx('other')));
-  });
-
-  test('title longer than 500 characters is denied', async () => {
+  test('I-24 unknown currency is denied', async () => {
     await assertFails(
-      setDoc(txRef(asAlice()), { ...validTx(), title: 'x'.repeat(501) }),
+      setDoc(walletRef(asAlice()), validWallet({ currency: 'EUR' })),
     );
   });
 
-  test('owner can delete', async () => {
-    const db = asAlice();
-    await assertSucceeds(setDoc(txRef(db), validTx()));
-    await assertSucceeds(deleteDoc(txRef(db)));
-  });
-
-  test("alice cannot delete bob's transaction", async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(txRef(ctx.firestore(), 'tx1', 'bob'), validTx('tx1'));
-    });
-    await assertFails(deleteDoc(txRef(asAlice(), 'tx1', 'bob')));
-  });
-
-  test("alice list query of bob's transactions is denied", async () => {
-    await assertFails(getDocs(collection(asAlice(), 'users/bob/transactions')));
-  });
-
-  test('transaction update changing type to invalid value is denied', async () => {
-    const db = asAlice();
-    await assertSucceeds(setDoc(txRef(db), validTx()));
-    await assertFails(updateDoc(txRef(db), { type: 'invalid' }));
-  });
-
-  test('transaction create with non-string title is denied', async () => {
+  test('I-18 negative opening balance is denied', async () => {
     await assertFails(
-      setDoc(txRef(asAlice()), { ...validTx(), title: 12345 }),
+      setDoc(walletRef(asAlice()), validWallet({ openingBalanceMinor: -1 })),
     );
   });
 
-  test('transaction create with non-string date is denied', async () => {
+  test('I-18 zero opening balance is allowed', async () => {
+    await assertSucceeds(
+      setDoc(
+        walletRef(asAlice()),
+        validWallet({ openingBalanceMinor: 0, kind: 'bank' }),
+      ),
+    );
+  });
+
+  test('I-24 extra field is denied', async () => {
     await assertFails(
-      setDoc(txRef(asAlice()), { ...validTx(), date: 20261003 }),
+      setDoc(walletRef(asAlice()), validWallet({ icon: 'payments' })),
+    );
+  });
+
+  test('P-13 create with hasTransactions true is denied', async () => {
+    await assertFails(
+      setDoc(walletRef(asAlice()), validWallet({ hasTransactions: true })),
+    );
+  });
+
+  test('ADR-0010/2 serverUpdatedAt other than request.time is denied', async () => {
+    await assertFails(
+      setDoc(
+        walletRef(asAlice()),
+        validWallet({
+          serverUpdatedAt: Timestamp.fromDate(new Date('2020-01-01T00:00:00Z')),
+        }),
+      ),
     );
   });
 });
 
-describe('wallets', () => {
-  const walletRef = (db, id = 'cash') => doc(db, `users/alice/wallets/${id}`);
-
-  test('valid wallet is allowed', async () => {
-    await assertSucceeds(setDoc(walletRef(asAlice()), validWallet()));
-  });
-
-  test('valid wallet with cash type is allowed', async () => {
-    await assertSucceeds(setDoc(walletRef(asAlice(), 'cash_type'), { ...validWallet('cash_type'), type: 'cash' }));
-  });
-
-  test('valid wallet with bank type is allowed', async () => {
-    await assertSucceeds(setDoc(walletRef(asAlice(), 'bank_type'), { ...validWallet('bank_type'), type: 'bank' }));
-  });
-
-  test('valid wallet with eWallet type is allowed', async () => {
-    await assertSucceeds(setDoc(walletRef(asAlice(), 'ewallet_type'), { ...validWallet('ewallet_type'), type: 'eWallet' }));
-  });
-
-  test('wallet with type crypto is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice(), 'crypto_type'), { ...validWallet('crypto_type'), type: 'crypto' }));
-  });
-
-  test('wallet with non-string type is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice(), 'non_string_type'), { ...validWallet('non_string_type'), type: 123 }));
-  });
-
-  test('wallet with an empty name is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice()), { ...validWallet(), name: '' }));
-  });
-
-  test('wallet with a non-bool isDefault is denied', async () => {
+describe('wallets v2 update and delete', () => {
+  test('I-23 currency change is denied', async () => {
+    await seedWallet();
     await assertFails(
-      setDoc(walletRef(asAlice()), { ...validWallet(), isDefault: 'yes' }),
+      updateDoc(walletRef(asAlice()), {
+        currency: 'JOD',
+        serverUpdatedAt: serverTimestamp(),
+      }),
     );
   });
 
-  test('wallet with an extra field is denied', async () => {
+  test('ADR-0003 hasTransactions true to false is denied', async () => {
+    await seedWallet(validWallet({ hasTransactions: true }));
     await assertFails(
-      setDoc(walletRef(asAlice()), { ...validWallet(), balance: 10 }),
+      updateDoc(walletRef(asAlice()), {
+        hasTransactions: false,
+        serverUpdatedAt: serverTimestamp(),
+      }),
     );
   });
 
-  test('wallet id different from the document id is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice(), 'cash'), validWallet('bank')));
-  });
-
-  test("alice cannot read bob's wallet", async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'users/bob/wallets/cash'), validWallet('cash'));
-    });
-    await assertFails(getDoc(doc(asAlice(), 'users/bob/wallets/cash')));
-  });
-
-  test("alice cannot write bob's wallet", async () => {
-    await assertFails(
-      setDoc(doc(asAlice(), 'users/bob/wallets/cash'), validWallet('cash')),
+  test('AC-04.1 delete marker on a wallet without transactions is allowed', async () => {
+    await seedWallet();
+    await assertSucceeds(
+      updateDoc(walletRef(asAlice()), {
+        deleted: true,
+        serverUpdatedAt: serverTimestamp(),
+      }),
     );
   });
 
-  test("alice cannot delete bob's wallet", async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'users/bob/wallets/cash'), validWallet('cash'));
-    });
-    await assertFails(deleteDoc(doc(asAlice(), 'users/bob/wallets/cash')));
-  });
-
-  test('unauthenticated list of wallets is denied', async () => {
-    const anon = env.unauthenticatedContext().firestore();
-    await assertFails(getDocs(collection(anon, 'users/alice/wallets')));
-  });
-
-  test('wallet name longer than 50 characters is denied', async () => {
+  test('I-14 delete marker on a wallet with transactions is denied', async () => {
+    await seedWallet(validWallet({ hasTransactions: true }));
     await assertFails(
-      setDoc(walletRef(asAlice()), { ...validWallet(), name: 'a'.repeat(51) }),
+      updateDoc(walletRef(asAlice()), {
+        deleted: true,
+        serverUpdatedAt: serverTimestamp(),
+      }),
     );
   });
 
-  test('wallet icon longer than 40 characters is denied', async () => {
+  test('P-3 delete marker with an extra changed key is denied', async () => {
+    await seedWallet();
     await assertFails(
-      setDoc(walletRef(asAlice()), { ...validWallet(), icon: 'a'.repeat(41) }),
+      updateDoc(walletRef(asAlice()), {
+        deleted: true,
+        name: 'Wallet B',
+        serverUpdatedAt: serverTimestamp(),
+      }),
     );
   });
 
-  test('wallet empty icon is denied', async () => {
+  test('P-3 hard delete is denied', async () => {
+    await seedWallet();
+    await assertFails(deleteDoc(walletRef(asAlice())));
+  });
+
+  test('ADR-0003 write to a deleted wallet is denied', async () => {
+    await seedWallet(validWallet({ deleted: true }));
     await assertFails(
-      setDoc(walletRef(asAlice()), { ...validWallet(), icon: '' }),
+      updateDoc(walletRef(asAlice()), {
+        name: 'Wallet B',
+        serverUpdatedAt: serverTimestamp(),
+      }),
     );
   });
 
-  test('wallet non-string icon is denied', async () => {
-    await assertFails(
-      setDoc(walletRef(asAlice()), { ...validWallet(), icon: 12345 }),
-    );
+  test('NFR-08 another user cannot read the wallet', async () => {
+    await seedWallet();
+    await assertFails(getDoc(walletRef(asBob())));
   });
+});
 
-  test('wallet update changing id is denied', async () => {
+describe('income and expense create', () => {
+  test('P-4 expense create with the wallet flag in the same batch is allowed', async () => {
     const db = asAlice();
-    await assertSucceeds(setDoc(walletRef(db, 'cash'), validWallet('cash')));
-    await assertFails(updateDoc(walletRef(db, 'cash'), { id: 'other' }));
+    await seedWallet();
+    await assertSucceeds(txWithWalletFlag(db));
   });
 
-  test('valid wallet with opening balance is allowed', async () => {
-    await assertSucceeds(setDoc(walletRef(asAlice(), 'w1'), {
-      ...validWallet('w1'),
-      openingBalanceMinor: 1000,
-      openingBalanceCurrency: 'USD',
-    }));
+  test('P-4 create without the wallet flag is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(setDoc(txRef(db), validTx()));
   });
 
-  test('wallet opening balance amount without currency is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice(), 'w2'), {
-      ...validWallet('w2'),
-      openingBalanceMinor: 1000,
-    }));
+  test('P-4 income create in an already flagged wallet is allowed', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await assertSucceeds(setDoc(txRef(db), validTx({ kind: 'income' })));
   });
 
-  test('wallet opening balance currency without amount is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice(), 'w3'), {
-      ...validWallet('w3'),
-      openingBalanceCurrency: 'USD',
-    }));
+  test('I-01 zero amount is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(txWithWalletFlag(db, validTx({ amountMinor: 0 })));
   });
 
-  test('wallet opening balance zero is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice(), 'w4'), {
-      ...validWallet('w4'),
-      openingBalanceMinor: 0,
-      openingBalanceCurrency: 'USD',
-    }));
+  test('I-02 non-integer amount is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(txWithWalletFlag(db, validTx({ amountMinor: 15.5 })));
   });
 
-  test('wallet opening balance double amount is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice(), 'w5'), {
-      ...validWallet('w5'),
-      openingBalanceMinor: 12.5,
-      openingBalanceCurrency: 'USD',
-    }));
+  test('I-03 currency other than the wallet currency is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(txWithWalletFlag(db, validTx({ currency: 'JOD' })));
   });
 
-  test('wallet opening balance EUR currency is denied', async () => {
-    await assertFails(setDoc(walletRef(asAlice(), 'w6'), {
-      ...validWallet('w6'),
-      openingBalanceMinor: 1000,
-      openingBalanceCurrency: 'EUR',
-    }));
+  test('ADR-0003 create referencing a missing wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await assertFails(setDoc(txRef(db), validTx({ walletId: 'w404' })));
+  });
+
+  test('ADR-0003 create in a deleted wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true, deleted: true }));
+    await assertFails(setDoc(txRef(db), validTx()));
+  });
+});
+
+describe('transactions and archived wallets', () => {
+  test('I-13 create in an archived wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet(archivedWallet());
+    await assertFails(setDoc(txRef(db), validTx()));
+  });
+
+  test('I-13 move into an archived wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await seedWallet(archivedWallet(), 'w2');
+    await seedTx();
+    await assertFails(
+      updateDoc(txRef(db), { walletId: 'w2', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('ADR-0008 amount edit in an archived wallet is allowed', async () => {
+    const db = asAlice();
+    await seedWallet(archivedWallet());
+    await seedTx();
+    await assertSucceeds(
+      updateDoc(txRef(db), { amountMinor: 2000, serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('ADR-0008 delete marker in an archived wallet is allowed', async () => {
+    const db = asAlice();
+    await seedWallet(archivedWallet());
+    await seedTx();
+    await assertSucceeds(
+      updateDoc(txRef(db), { deleted: true, serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('AC-13.4 category change in an archived wallet is allowed', async () => {
+    const db = asAlice();
+    await seedWallet(archivedWallet());
+    await seedTx();
+    await assertSucceeds(
+      updateDoc(txRef(db), { categoryId: 'c-other', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('AC-09.8 edit of a deleted transaction is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await seedTx(validTx({ deleted: true }));
+    await assertFails(
+      updateDoc(txRef(db), { amountMinor: 2000, serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('P-3 hard delete of a transaction is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await seedTx();
+    await assertFails(deleteDoc(txRef(db)));
+  });
+});
+
+describe('transfers and fees', () => {
+  test('P-4 transfer with fee and both wallet flags in one batch is allowed', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await assertSucceeds(transferBatch(db, { fee: validFee() }));
+  });
+
+  test('I-04 transfer to the same wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertFails(
+      transferBatch(db, {
+        transfer: validTransfer({ toWalletId: 'w1' }),
+        flagWallets: ['w1'],
+      }),
+    );
+  });
+
+  test('I-01 zero amountSent is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await assertFails(
+      transferBatch(db, {
+        transfer: validTransfer({ amountSentMinor: 0, amountReceivedMinor: 0 }),
+      }),
+    );
+  });
+
+  test('I-13 transfer into an archived wallet is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(archivedWallet(), 'w2');
+    await assertFails(transferBatch(db, { flagWallets: ['w1'] }));
+  });
+
+  test('P-4 fee without its wallet flag is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await seedWallet(validWallet(), 'w3');
+    await assertFails(
+      transferBatch(db, { fee: validFee({ walletId: 'w3' }) }),
+    );
+  });
+
+  test('I-05 sentCurrency other than the source wallet currency is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await assertFails(
+      transferBatch(db, {
+        transfer: validTransfer({ sentCurrency: 'JOD' }),
+      }),
+    );
+  });
+
+  test('I-05 same currency with different amounts is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet(), 'w2');
+    await assertFails(
+      transferBatch(db, {
+        transfer: validTransfer({ amountReceivedMinor: 9000 }),
+      }),
+    );
+  });
+});
+
+describe('arrival order and text caps', () => {
+  test('AC-04.8 deletion first: the later transaction is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertSucceeds(updateDoc(walletRef(db), deleteMarker()));
+    await assertFails(txWithWalletFlag(db));
+  });
+
+  test('AC-04.8 transaction first: the later deletion is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await assertSucceeds(txWithWalletFlag(db));
+    await assertFails(updateDoc(walletRef(db), deleteMarker()));
+  });
+
+  test('P-11 wallet name of 51 code points is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(walletRef(db), validWallet({ name: 'a'.repeat(51) })),
+    );
+  });
+
+  test('P-11 wallet name of 50 emoji code points is allowed', async () => {
+    const db = asAlice();
+    await assertSucceeds(
+      setDoc(walletRef(db), validWallet({ name: '\u{1F4B0}'.repeat(50) })),
+    );
+  });
+
+  test('P-11 note of 501 code points is denied', async () => {
+    const db = asAlice();
+    await seedWallet(validWallet({ hasTransactions: true }));
+    await assertFails(
+      setDoc(txRef(db), validTx({ note: 'a'.repeat(501) })),
+    );
+  });
+
+  test('P-11 category name of 51 code points is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(categoryRef(db), validCategory({ name: 'a'.repeat(51) })),
+    );
+  });
+});
+
+describe('categories, budgets and preferences', () => {
+  test('I-24 valid category create is allowed', async () => {
+    const db = asAlice();
+    await assertSucceeds(setDoc(categoryRef(db), validCategory()));
+  });
+
+  test('I-23 category type change is denied', async () => {
+    const db = asAlice();
+    await seedCategory();
+    await assertFails(
+      updateDoc(categoryRef(db), { type: 'income', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('AC-13.4 delete marker on a custom category is allowed', async () => {
+    const db = asAlice();
+    await seedCategory();
+    await assertSucceeds(updateDoc(categoryRef(db), deleteMarker()));
+  });
+
+  test('I-17 valid budget create is allowed', async () => {
+    const db = asAlice();
+    await assertSucceeds(setDoc(budgetRef(db), validBudget()));
+  });
+
+  test('I-17 zero budget limit is denied', async () => {
+    const db = asAlice();
+    await assertFails(setDoc(budgetRef(db), validBudget({ limitMinor: 0 })));
+  });
+
+  test('I-24 valid preferences create is allowed', async () => {
+    const db = asAlice();
+    await assertSucceeds(setDoc(preferencesRef(db), validPreferences()));
+  });
+
+  test('I-24 preferences extra field is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(preferencesRef(db), validPreferences({ theme: 'dark' })),
+    );
+  });
+});
+
+describe('rates', () => {
+  test('P-2 rate create is denied until B-12', async () => {
+    const db = asAlice();
+    await assertFails(setDoc(rateRef(db), validRate()));
+  });
+});
+
+describe('closed sets, formats and update paths', () => {
+  test('I-24 wallet createdOn not in YYYY-MM-DD form is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(walletRef(db), validWallet({ createdOn: '06/12/2026' })),
+    );
+  });
+
+  test('I-24 wallet status outside the closed set is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(walletRef(db), validWallet({ status: 'frozen' })),
+    );
+  });
+
+  test('I-24 unknown category systemKey is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(categoryRef(db), validCategory({ isDefault: true, systemKey: 'bonus' })),
+    );
+  });
+
+  test('I-05 receivedCurrency other than the destination wallet currency is denied', async () => {
+    const db = asAlice();
+    await seedWallet();
+    await seedWallet(validWallet({ currency: 'JOD' }), 'w2');
+    await assertFails(transferBatch(db));
+  });
+
+  test('ADR-0003 update of a deleted category is denied', async () => {
+    const db = asAlice();
+    await seedCategory(validCategory({ deleted: true }));
+    await assertFails(
+      updateDoc(categoryRef(db), { name: 'Tea', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('I-17 budget limit update is allowed', async () => {
+    const db = asAlice();
+    await seedBudget();
+    await assertSucceeds(
+      updateDoc(budgetRef(db), { limitMinor: 60000, serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('I-24 preferences display currency update is allowed', async () => {
+    const db = asAlice();
+    await seedPreferences();
+    await assertSucceeds(
+      updateDoc(preferencesRef(db), { displayCurrency: 'JOD', serverUpdatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('ADR-0003 preferences document other than main is denied', async () => {
+    const db = asAlice();
+    await assertFails(
+      setDoc(doc(db, 'users/alice/preferences/other'), validPreferences()),
+    );
   });
 });
 

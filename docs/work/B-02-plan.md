@@ -27,11 +27,11 @@ Push/pull engine, error classification, held dependents, pull decoding (US-14); 
 ## Op per collection (owner approved 2026-11-22)
 | Collection   | create                            | edit                                                          | delete marker                                 |
 |--------------|-----------------------------------|---------------------------------------------------------------|-----------------------------------------------|
-| wallets      | `set`                             | `update` changed fields; `hasTransactions` only `update true` | n/a (I-14: never deleted; archive = `update`) |
+| wallets      | `set`                             | `update` changed fields; `hasTransactions` only `update true` | `update {deleted: true}` if no transactions   |
 | categories   | `set`                             | `update` changed fields                                       | `update {deleted: true}`                      |
 | transactions | `set`                             | `update` changed fields                                       | `update {deleted: true}`                      |
 | budgets      | `set` (one doc per version, I-16) | `update` limit of that version                                | `update {deleted: true}`                      |
-| rates        | `set`                             | none (I-21)                                                   | none                                          |
+| rates        | `set`; id `{date}_{currency}`     | none (I-21)                                                   | none                                          |
 | preferences  | `set`                             | `update`                                                      | n/a                                           |
 
 ## Outbox `keys` per collection (ADR-0010/3, owner approved 2026-11-23)
