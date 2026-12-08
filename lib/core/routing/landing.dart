@@ -1,7 +1,5 @@
-// ignore: unused_import
 import 'package:flutter/foundation.dart';
 
-// ignore: unused_import
 import 'app_routes.dart';
 
 /// D5: query key that asks WalletsScreen to open the add-wallet sheet once.
@@ -11,5 +9,15 @@ const String createWalletQueryKey = 'create';
 /// No active wallet → '${AppRoutes.walletsScreen}?create=1'; otherwise AppRoutes.homeScreen.
 /// Any error from [hasActiveWallet] → AppRoutes.homeScreen and debugPrint of the error's runtimeType only
 /// (degraded landing, never a crash; the error text is never printed).
-Future<String> landingAfterAuth(Future<bool> Function() hasActiveWallet) =>
-    throw UnimplementedError('C4e');
+Future<String> landingAfterAuth(Future<bool> Function() hasActiveWallet) async {
+  final bool hasWallet;
+  try {
+    hasWallet = await hasActiveWallet();
+  } on Object catch (e) {
+    debugPrint('[Landing] wallet probe failed: ${e.runtimeType}');
+    return AppRoutes.homeScreen;
+  }
+  return hasWallet
+      ? AppRoutes.homeScreen
+      : '${AppRoutes.walletsScreen}?$createWalletQueryKey=1';
+}

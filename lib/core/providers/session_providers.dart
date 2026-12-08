@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../data/auth/user_document_writer.dart';
@@ -70,12 +71,35 @@ final walletProbeTimeoutProvider = Provider<Duration>(
 /// that user (a fresh sign-in can reach the router before the provider updates); the wait is bounded by
 /// walletProbeTimeoutProvider (TimeoutException). No current user → true (no landing decision to make).
 final activeWalletProbeProvider = Provider<Future<bool> Function()>(
-  (ref) => throw UnimplementedError('C4e'),
+  (ref) => () async {
+    final uid = ref.read(firebaseAuthProvider).currentUser?.uid;
+    if (uid == null) {
+      return true;
+    }
+    final c = Completer<void>();
+    final subscription = ref.listen<AsyncValue<User?>>(
+      authStateChangesProvider,
+      (_, next) {
+        if (next.valueOrNull?.uid == uid && !c.isCompleted) {
+          c.complete();
+        }
+      },
+      fireImmediately: true,
+    );
+    try {
+      await c.future.timeout(ref.read(walletProbeTimeoutProvider));
+    } finally {
+      subscription.close();
+    }
+    final store = await ref.read(walletStoreProvider.future);
+    return (await store.activeNames()).isNotEmpty;
+  },
 );
 
 /// D3, P-12: keeps ensureDefaultCategoriesProvider and ensureUserDocumentProvider alive and running for the
 /// session (listens to both; ignores their values; their AsyncError stays readable by C5 for MSG-16).
 /// goRouterProvider watches this (C4g).
-final sessionHooksProvider = Provider<void>(
-  (ref) => throw UnimplementedError('C4e'),
-);
+final sessionHooksProvider = Provider<void>((ref) {
+  ref.listen(ensureDefaultCategoriesProvider, (_, _) {});
+  ref.listen(ensureUserDocumentProvider, (_, _) {});
+});
