@@ -10,6 +10,7 @@ import '../../data/drift/database_factory.dart';
 import '../../data/drift/drift_unit_of_work.dart';
 import '../../data/drift/drift_wallet_store.dart';
 import '../../data/drift/wallets_writer.dart';
+import '../../domain/categories/category_store.dart';
 import '../../domain/persistence/unit_of_work.dart';
 import '../../domain/wallets/wallet_store.dart';
 import 'clock_provider.dart';
@@ -79,6 +80,11 @@ final walletStoreProvider = FutureProvider<WalletStore>((ref) async {
   }
   return DriftWalletStore(db, WalletsWriter(db, ref.watch(clockProvider)));
 });
+
+/// P-12: same lifetime as databaseProvider (per uid).
+final categoryStoreProvider = FutureProvider<CategoryStore>(
+  (ref) async => throw UnimplementedError('C4c'),
+);
 
 final walletIdProvider = Provider<String Function()>((ref) {
   final random = Random.secure();
