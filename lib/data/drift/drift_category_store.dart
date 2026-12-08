@@ -6,6 +6,7 @@ import '../../domain/categories/delete_category_result.dart';
 import 'app_database.dart';
 import 'categories_writer.dart';
 import 'corrupt_stored_value_exception.dart';
+import 'drift_unit_of_work.dart';
 
 /// Reading a row whose type, systemKey or name does not parse throws
 /// CorruptStoredValueException (same as DriftWalletStore).
@@ -42,8 +43,22 @@ class DriftCategoryStore implements CategoryStore {
   }
 
   @override
-  Future<DeleteCategoryResult> deleteCustom(String id) =>
-      throw UnimplementedError('C3b');
+  Future<DeleteCategoryResult> deleteCustom(String id) async {
+    assertInUnitOfWork();
+    final row = await (_db.select(
+      _db.categories,
+    )..where((c) => c.id.equals(id))).getSingleOrNull();
+
+    if (row == null || row.deleted) {
+      return const DeleteCategoryRejected(DeleteCategoryError.notFound);
+    }
+    if (row.isDefault) {
+      return const DeleteCategoryRejected(DeleteCategoryError.isDefault);
+    }
+
+    await _writer.tombstoneWithBudgets(id);
+    return const CategoryDeleted();
+  }
 
   CategoryDto _toDto(Category c) {
     return CategoryDto(

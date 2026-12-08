@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart';
+
 import 'app_database.dart';
 import 'drift_unit_of_work.dart';
 
@@ -57,8 +59,48 @@ class CategoriesWriter {
   /// then one {'collection': 'budgets', 'docId': `<budget id>`, 'op': 'update', 'data': {'deleted': true}} per budget;
   /// keys 'categories/`<id>`' then 'budgets/`<budget id>`' in the same order. Never touches transactions.
   /// The caller checks the category exists, is not deleted and is not default.
-  Future<void> tombstoneWithBudgets(String id) =>
-      throw UnimplementedError('C3b');
+  Future<void> tombstoneWithBudgets(String id) async {
+    assertInUnitOfWork();
+    final budgetRows =
+        await (_db.select(_db.budgets)
+              ..where((b) => b.categoryId.equals(id) & b.deleted.equals(false))
+              ..orderBy([(b) => OrderingTerm.asc(b.id)]))
+            .get();
+    final budgetIds = budgetRows.map((b) => b.id).toList();
+
+    await (_db.update(_db.categories)..where((c) => c.id.equals(id))).write(
+      const CategoriesCompanion(deleted: Value(true)),
+    );
+
+    if (budgetIds.isNotEmpty) {
+      await (_db.update(_db.budgets)..where((b) => b.id.isIn(budgetIds))).write(
+        const BudgetsCompanion(deleted: Value(true)),
+      );
+    }
+
+    final writes = <Map<String, dynamic>>[
+      {
+        'collection': 'categories',
+        'docId': id,
+        'op': 'update',
+        'data': {'deleted': true},
+      },
+      for (final bId in budgetIds)
+        {
+          'collection': 'budgets',
+          'docId': bId,
+          'op': 'update',
+          'data': {'deleted': true},
+        },
+    ];
+
+    final keys = <String>[
+      'categories/$id',
+      for (final bId in budgetIds) 'budgets/$bId',
+    ];
+
+    await _insertOutboxRow(writes, keys);
+  }
 
   Map<String, dynamic> _setData(CategoryDto c) {
     return {
@@ -84,6 +126,13 @@ class CategoriesWriter {
 
     final keys = dtos.map((dto) => 'categories/${dto.id}').toList();
 
+    await _insertOutboxRow(writes, keys);
+  }
+
+  Future<void> _insertOutboxRow(
+    List<Map<String, dynamic>> writes,
+    List<String> keys,
+  ) async {
     await _db
         .into(_db.outbox)
         .insert(

@@ -12,6 +12,8 @@ Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branc
 - C1b implemented: validateNewCategory, categoriesOffered, displayCurrencyOf replace UnimplementedError('C1b') stubs; 7 C1b contract tests pass.
 - C2a contract: CategoryStore port (ensureDefaults, create, watchActive, activeNames).
 - C2b implemented: CategoriesWriter and DriftCategoryStore replace UnimplementedError('C2b') stubs; 8 C2b contract tests pass.
+- C3a contract: deleteCustom port and DeleteCategoryResult; C3b contract: 9 tests (#23–#31).
+- C3b implemented: tombstoneWithBudgets, effectiveCategoryJoin, effectiveCategoryId, DriftCategoryStore.deleteCustom replace UnimplementedError('C3b') stubs; 9 C3b contract tests pass.
 
 ## Decisions made in this story
 - Owner 2026-12-07: P-1 branch name; P-2 docs commit content; P-3 fixed ids for default categories, seed = insert-or-ignore + outbox; P-4 `CategoryName` trim, 1..50 code points; P-5 AC-13.2 domain + store part here, record-income UI in B-09.
@@ -19,7 +21,7 @@ Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branc
 - MSE 29 Q4, W3–W5: no `baseCurrency` write; no `preferences/main` at creation; AC-01.6 ILS = domain default `displayCurrencyOf(null)` only, UI in B-13 (OI-19); user doc create-if-absent (`runTransaction`) at sign-up and session start, typed failure, never blocks (OI-18).
 
 ## Next
-- C3 contract. 
+- C4 contract: hook, user-doc writer, router. 
 
 ## Open questions
 - MSE (B-06 R9): moving a transaction into a wallet whose `hasTransactions` is false is allowed (ADR-0008 checks exists, not deleted, not archived only), so that wallet stays deletable (I-14) while it holds a transaction. Require the flag on move (writer flags it in the same batch) or accept?
