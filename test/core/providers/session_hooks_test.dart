@@ -87,7 +87,7 @@ void main() {
         final gateway = _FakeGateway();
         final user = FakeUser(uid: 'u1');
         final fakeAuth = FakeAuth(currentUser: user);
-        final authController = StreamController<User?>.broadcast();
+        final authController = StreamController<User?>();
         addTearDown(authController.close);
 
         final container = _createContainer(
@@ -120,7 +120,7 @@ void main() {
         final gateway = _FakeGateway();
         final user = FakeUser(uid: 'u1');
         final fakeAuth = FakeAuth(currentUser: user);
-        final authController = StreamController<User?>.broadcast();
+        final authController = StreamController<User?>();
         addTearDown(authController.close);
 
         final container = _createContainer(
@@ -166,7 +166,7 @@ void main() {
       final gateway = _FakeGateway();
       final user = FakeUser(uid: 'u1');
       final fakeAuth = FakeAuth(currentUser: user);
-      final authController = StreamController<User?>.broadcast();
+      final authController = StreamController<User?>();
       addTearDown(authController.close);
 
       final container = _createContainer(
@@ -191,7 +191,7 @@ void main() {
       final gateway = _FakeGateway();
       final user = FakeUser(uid: 'u1');
       final fakeAuth = FakeAuth(currentUser: user);
-      final authController = StreamController<User?>.broadcast();
+      final authController = StreamController<User?>();
       addTearDown(authController.close);
 
       final container = _createContainer(
