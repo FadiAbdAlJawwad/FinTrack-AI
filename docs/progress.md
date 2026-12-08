@@ -21,6 +21,7 @@ Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branc
 - C4f: WalletsScreen opens the add sheet once from ?create=1 (D5); 3 C4f contract tests pass.
 - C4g: router wiring — auth-screen exit uses landingAfterAuth with the wallet probe; goRouterProvider watches sessionHooksProvider; /walletsScreen?create=1 opens the add sheet.
 - C5a: category texts (ar, en), categoryIdProvider, categories route constants (D7–D14 approved 2026-12-08).
+- C5b: categoryDisplayName, reservedCategoryNames, categoryFieldErrorText; 4 C5b contract tests pass.
 
 ## Decisions made in this story
 - Owner 2026-12-07: P-1 branch name; P-2 docs commit content; P-3 fixed ids for default categories, seed = insert-or-ignore + outbox; P-4 `CategoryName` trim, 1..50 code points; P-5 AC-13.2 domain + store part here, record-income UI in B-09.
@@ -28,7 +29,7 @@ Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branc
 - MSE 29 Q4, W3–W5: no `baseCurrency` write; no `preferences/main` at creation; AC-01.6 ILS = domain default `displayCurrencyOf(null)` only, UI in B-13 (OI-19); user doc create-if-absent (`runTransaction`) at sign-up and session start, typed failure, never blocks (OI-18).
 
 ## Next
-- C5b contract: categories state and utils (#54–#61).
+- C5c contract: categories state (categoriesProvider, CategoryActions, #58–#64).
 
 ## Open questions
 - MSE (B-06 R9): moving a transaction into a wallet whose `hasTransactions` is false is allowed (ADR-0008 checks exists, not deleted, not archived only), so that wallet stays deletable (I-14) while it holds a transaction. Require the flag on move (writer flags it in the same batch) or accept?
