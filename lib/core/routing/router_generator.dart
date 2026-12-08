@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'app_routes.dart';
+import 'landing.dart';
 import '../../features/transactions/presentation/screens/transactions_screen.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -43,6 +44,7 @@ class RouteGenerator {
     required FirebaseAuth firebaseAuth,
     required SharedPreferences prefs,
     required AppLockNotifier lock,
+    Future<bool> Function()? hasActiveWallet,
   }) {
     return GoRouter(
       initialLocation: AppRoutes.splash,
@@ -90,7 +92,7 @@ class RouteGenerator {
         }
 
         if (isAuthScreen) {
-          return AppRoutes.homeScreen;
+          return landingAfterAuth(hasActiveWallet ?? () async => true);
         }
 
         return null;
