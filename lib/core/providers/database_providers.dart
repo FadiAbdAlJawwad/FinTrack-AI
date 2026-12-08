@@ -6,7 +6,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../data/drift/app_database.dart';
+import '../../data/drift/categories_writer.dart';
 import '../../data/drift/database_factory.dart';
+import '../../data/drift/drift_category_store.dart';
 import '../../data/drift/drift_unit_of_work.dart';
 import '../../data/drift/drift_wallet_store.dart';
 import '../../data/drift/wallets_writer.dart';
@@ -82,9 +84,13 @@ final walletStoreProvider = FutureProvider<WalletStore>((ref) async {
 });
 
 /// P-12: same lifetime as databaseProvider (per uid).
-final categoryStoreProvider = FutureProvider<CategoryStore>(
-  (ref) async => throw UnimplementedError('C4c'),
-);
+final categoryStoreProvider = FutureProvider<CategoryStore>((ref) async {
+  final db = await ref.watch(databaseProvider.future);
+  if (db == null) {
+    throw StateError('No signed-in user');
+  }
+  return DriftCategoryStore(db, CategoriesWriter(db, ref.watch(clockProvider)));
+});
 
 final walletIdProvider = Provider<String Function()>((ref) {
   final random = Random.secure();
