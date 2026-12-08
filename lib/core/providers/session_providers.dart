@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../data/auth/user_document_writer.dart';
@@ -57,3 +59,23 @@ final ensureUserDocumentProvider = FutureProvider<EnsureUserDocumentResult?>((
         ),
       );
 });
+
+/// D4: upper bound for the probe's wait; overridden in tests.
+final walletProbeTimeoutProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 5),
+);
+
+/// D4, P-10: true when the signed-in user has at least one active wallet (walletStore.activeNames() not empty).
+/// Waits until authStateChangesProvider reports firebaseAuth.currentUser's uid, so databaseProvider belongs to
+/// that user (a fresh sign-in can reach the router before the provider updates); the wait is bounded by
+/// walletProbeTimeoutProvider (TimeoutException). No current user → true (no landing decision to make).
+final activeWalletProbeProvider = Provider<Future<bool> Function()>(
+  (ref) => throw UnimplementedError('C4e'),
+);
+
+/// D3, P-12: keeps ensureDefaultCategoriesProvider and ensureUserDocumentProvider alive and running for the
+/// session (listens to both; ignores their values; their AsyncError stays readable by C5 for MSG-16).
+/// goRouterProvider watches this (C4g).
+final sessionHooksProvider = Provider<void>(
+  (ref) => throw UnimplementedError('C4e'),
+);
