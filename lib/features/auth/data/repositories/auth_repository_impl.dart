@@ -1,28 +1,30 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../../../core/error/auth_exception.dart';
 import '../../../../core/providers/firebase_providers.dart';
+import '../../../../core/providers/session_providers.dart';
+import '../../../../domain/auth/user_document.dart';
+import '../../../../domain/auth/user_document_gateway.dart';
 import '../../domain/models/user_model.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepositoryInterface>((ref) {
   return AuthRepository(
     ref.watch(firebaseAuthProvider),
-    ref.watch(firestoreProvider),
+    ref.watch(userDocumentGatewayProvider),
   );
 });
 
 class AuthRepository implements AuthRepositoryInterface {
   final FirebaseAuth _auth;
-  final FirebaseFirestore _firestore;
+  final UserDocumentGateway _userDocuments;
 
-  AuthRepository(this._auth, this._firestore);
+  AuthRepository(this._auth, this._userDocuments);
 
   @override
   Future<UserModel> signIn(String email, String password) async {
@@ -59,16 +61,10 @@ class AuthRepository implements AuthRepositoryInterface {
         credential,
       );
 
-      if (userCredential.additionalUserInfo?.isNewUser ?? true) {
-        await _firestore.collection('users').doc(userCredential.user!.uid).set({
-          'fullName': userCredential.user!.displayName ?? 'FinTrack User',
-          'email': userCredential.user!.email,
-          'createdAt': FieldValue.serverTimestamp(),
-          'photoUrl': userCredential.user!.photoURL,
-          'uid': userCredential.user!.uid,
-          'baseCurrency': 'USD',
-        });
-      }
+      await _ensureUserDocument(
+        userCredential.user!,
+        fullName: userCredential.user!.displayName ?? '',
+      );
 
       return _mapUser(userCredential.user);
     } on FirebaseAuthException catch (e) {
@@ -105,12 +101,7 @@ class AuthRepository implements AuthRepositoryInterface {
       );
 
       if (userCredential.user != null) {
-        await _firestore.collection('users').doc(userCredential.user!.uid).set({
-          'fullName': fullName,
-          'email': email,
-          'createdAt': FieldValue.serverTimestamp(),
-          'uid': userCredential.user!.uid,
-        });
+        await _ensureUserDocument(userCredential.user!, fullName: fullName);
       }
 
       return _mapUser(userCredential.user);
@@ -151,6 +142,23 @@ class AuthRepository implements AuthRepositoryInterface {
   UserModel? get currentUser {
     final user = _auth.currentUser;
     return user == null ? null : _mapUser(user);
+  }
+
+  /// MSE 29 W4, OI-18, D3: create-if-absent; a typed failure never fails sign-up
+  /// (the session-start hook retries); non-Firebase errors propagate. Removed in B-13.
+  Future<void> _ensureUserDocument(
+    User user, {
+    required String fullName,
+  }) async {
+    // Result ignored by design (D3: a typed failure never fails sign-up; the session-start hook retries).
+    await _userDocuments.ensureExists(
+      UserDocumentFields(
+        uid: user.uid,
+        fullName: fullName,
+        email: user.email,
+        photoUrl: user.photoURL,
+      ),
+    );
   }
 
   /// Maps a Firebase [User] (may be null when signed out) onto the pure
