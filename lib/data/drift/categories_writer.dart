@@ -51,6 +51,15 @@ class CategoriesWriter {
     await _writeOutbox([category]);
   }
 
+  /// AC-13.4, I-26, ADR-0013, P-6. ADR-0010/5: inside UnitOfWork.run only.
+  /// Sets deleted = true on category [id] and on each of its non-deleted budgets;
+  /// one outbox row: first {'collection': 'categories', 'docId': id, 'op': 'update', 'data': {'deleted': true}},
+  /// then one {'collection': 'budgets', 'docId': `<budget id>`, 'op': 'update', 'data': {'deleted': true}} per budget;
+  /// keys 'categories/`<id>`' then 'budgets/`<budget id>`' in the same order. Never touches transactions.
+  /// The caller checks the category exists, is not deleted and is not default.
+  Future<void> tombstoneWithBudgets(String id) =>
+      throw UnimplementedError('C3b');
+
   Map<String, dynamic> _setData(CategoryDto c) {
     return {
       'name': c.name,
