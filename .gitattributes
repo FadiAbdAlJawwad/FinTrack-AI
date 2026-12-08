@@ -9,3 +9,6 @@ web/** linguist-vendored
 # (اختياري) تجاهل الملفات المولدة برمجياً لضمان دقة الإحصائيات
 *.g.dart linguist-generated
 *.freezed.dart linguist-generated
+
+# Hooks run under sh: always LF
+tools/hooks/* text eol=lf

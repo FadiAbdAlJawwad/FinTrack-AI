@@ -1,0 +1,14 @@
+#!/bin/sh
+# MSE 30 A12: format + analyze before a commit that stages Dart or analysis config. Enable: git config core.hooksPath tools/hooks
+set -e
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+if ! printf '%s\n' "$staged" | grep -Eq '(\.dart$|^pubspec\.(yaml|lock)$|(^|/)analysis_options\.yaml$)'; then
+  echo "pre-commit: no Dart change, skipped"
+  exit 0
+fi
+
+if ! dart format --output=none --set-exit-if-changed lib test || ! flutter analyze; then
+  echo "pre-commit: gate failed; fix, re-stage, commit again"
+  exit 1
+fi
