@@ -10,7 +10,10 @@ import '../widgets/wallets_overview_view.dart';
 import '../widgets/wallets_skeleton.dart';
 
 class WalletsScreen extends ConsumerWidget {
-  const WalletsScreen({super.key});
+  const WalletsScreen({super.key, this.openCreateSheet = false});
+
+  /// D5, AC-01.6: true when routed with ?create=1 (landing for a user with no active wallet); opens the add-wallet sheet once after the first frame.
+  final bool openCreateSheet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
