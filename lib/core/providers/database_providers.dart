@@ -105,3 +105,18 @@ final walletIdProvider = Provider<String Function()>((ref) {
     );
   };
 });
+
+/// D11, F6: id of a new custom category; same shape as walletIdProvider (20 chars, Random.secure).
+final categoryIdProvider = Provider<String Function()>((ref) {
+  final random = Random.secure();
+  const chars =
+      'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  return () {
+    return String.fromCharCodes(
+      Iterable.generate(
+        20,
+        (_) => chars.codeUnitAt(random.nextInt(chars.length)),
+      ),
+    );
+  };
+});

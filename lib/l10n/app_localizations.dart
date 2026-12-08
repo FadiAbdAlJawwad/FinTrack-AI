@@ -1237,6 +1237,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Insufficient balance'**
   String get insufficientBalance;
+
+  /// No description provided for @categoryDefaultFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryDefaultFood;
+
+  /// No description provided for @categoryDefaultTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryDefaultTransport;
+
+  /// No description provided for @categoryDefaultShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryDefaultShopping;
+
+  /// No description provided for @categoryDefaultEntertainment.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get categoryDefaultEntertainment;
+
+  /// No description provided for @categoryDefaultFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get categoryDefaultFees;
+
+  /// No description provided for @categoryDefaultOtherExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryDefaultOtherExpense;
+
+  /// No description provided for @categoryDefaultOtherIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryDefaultOtherIncome;
+
+  /// No description provided for @categoryDefaultSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get categoryDefaultSalary;
+
+  /// No description provided for @settingsCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get settingsCategories;
+
+  /// No description provided for @categoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categoriesTitle;
+
+  /// No description provided for @addCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get addCategoryTitle;
+
+  /// No description provided for @categoryNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name'**
+  String get categoryNameLabel;
+
+  /// No description provided for @categoryNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Coffee'**
+  String get categoryNameHint;
+
+  /// No description provided for @categoryNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a category name'**
+  String get categoryNameRequired;
+
+  /// No description provided for @categoryNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Name must be 50 characters or fewer'**
+  String get categoryNameTooLong;
+
+  /// No description provided for @categoryNameExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A category with this name already exists'**
+  String get categoryNameExists;
+
+  /// No description provided for @createCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Create category'**
+  String get createCategory;
+
+  /// No description provided for @deleteCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this category?'**
+  String get deleteCategoryTitle;
+
+  /// No description provided for @deleteCategoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its transactions will show under \"Other\" and its budget will be removed.'**
+  String get deleteCategoryBody;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
 }
 
 class _AppLocalizationsDelegate
