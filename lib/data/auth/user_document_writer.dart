@@ -12,10 +12,40 @@ import '../../domain/auth/user_document_gateway.dart';
 class FirestoreUserDocumentWriter implements UserDocumentGateway {
   FirestoreUserDocumentWriter(this._firestore);
 
-  // ignore: unused_field
   final FirebaseFirestore _firestore;
 
   @override
-  Future<EnsureUserDocumentResult> ensureExists(UserDocumentFields fields) =>
-      throw UnimplementedError('C4b');
+  Future<EnsureUserDocumentResult> ensureExists(
+    UserDocumentFields fields,
+  ) async {
+    try {
+      final ref = _firestore.collection('users').doc(fields.uid);
+      return await _firestore.runTransaction((tx) async {
+        final snapshot = await tx.get(ref);
+        if (snapshot.exists) {
+          return const UserDocumentPresent();
+        }
+
+        final trimmedName = fields.fullName.trim();
+        final fullName = trimmedName.isEmpty ? 'FinTrack User' : trimmedName;
+        final data = <String, dynamic>{
+          'fullName': fullName,
+          'email': fields.email,
+          'createdAt': FieldValue.serverTimestamp(),
+          'uid': fields.uid,
+          if (fields.photoUrl != null) 'photoUrl': fields.photoUrl,
+        };
+
+        tx.set(ref, data);
+        return const UserDocumentCreated();
+      });
+    } on FirebaseException catch (e) {
+      final failure = switch (e.code) {
+        'unavailable' || 'deadline-exceeded' => UserDocumentFailure.offline,
+        'permission-denied' => UserDocumentFailure.denied,
+        _ => UserDocumentFailure.unknown,
+      };
+      return UserDocumentEnsureFailed(failure);
+    }
+  }
 }
