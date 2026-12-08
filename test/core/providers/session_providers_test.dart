@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fin_track_ai/core/providers/database_providers.dart';
 import 'package:fin_track_ai/core/providers/firebase_providers.dart';
 import 'package:fin_track_ai/core/providers/session_providers.dart';
@@ -39,6 +41,16 @@ class _FakeGateway implements UserDocumentGateway {
     calls.add(fields);
     return result;
   }
+}
+
+class _PendingGateway implements UserDocumentGateway {
+  final _completer = Completer<EnsureUserDocumentResult>();
+
+  void complete(EnsureUserDocumentResult result) => _completer.complete(result);
+
+  @override
+  Future<EnsureUserDocumentResult> ensureExists(UserDocumentFields fields) =>
+      _completer.future;
 }
 
 ProviderContainer makeContainer({
@@ -164,27 +176,28 @@ void main() {
       'W4 #41: a failed user document never blocks category seeding',
       () async {
         final db = openInMemory();
-        final gateway = _FakeGateway(
-          const UserDocumentEnsureFailed(UserDocumentFailure.offline),
+        final gateway = _PendingGateway();
+        final container = makeContainer(
+          db: db,
+          user: FakeUser(uid: 'u1'),
+          gateway: gateway,
         );
-        final user = FakeUser(uid: 'u1');
-        final container = makeContainer(db: db, user: user, gateway: gateway);
 
-        final docResult = await container.read(
-          ensureUserDocumentProvider.future,
-        );
-        expect(
-          docResult,
-          const UserDocumentEnsureFailed(UserDocumentFailure.offline),
-        );
+        final docFuture = container.read(ensureUserDocumentProvider.future);
 
         await expectLater(
           container.read(ensureDefaultCategoriesProvider.future),
           completes,
         );
+        expect(await db.select(db.categories).get(), hasLength(8));
 
-        final categories = await db.select(db.categories).get();
-        expect(categories, hasLength(8));
+        gateway.complete(
+          const UserDocumentEnsureFailed(UserDocumentFailure.offline),
+        );
+        expect(
+          await docFuture,
+          const UserDocumentEnsureFailed(UserDocumentFailure.offline),
+        );
       },
     );
   });
