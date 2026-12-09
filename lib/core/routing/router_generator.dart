@@ -15,6 +15,7 @@ import '../../features/auth/presentation/screens/onboarding_screen.dart';
 import '../../features/auth/presentation/screens/reset_password.dart';
 import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/categories/presentation/screens/categories_screen.dart';
 
 import '../../features/transactions/presentation/screens/transaction_details.dart';
 import '../../features/transactions/presentation/screens/voice_entry_screen.dart';
@@ -133,6 +134,11 @@ class RouteGenerator {
           path: AppRoutes.transactionsScreen,
           name: AppRoutes.transactionsScreenName,
           builder: (context, state) => const TransactionsScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.categoriesScreen,
+          name: AppRoutes.categoriesScreenName,
+          builder: (context, state) => const CategoriesScreen(),
         ),
         GoRoute(
           path: AppRoutes.transactionDetailsWithId,

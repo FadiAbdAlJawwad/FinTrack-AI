@@ -25,6 +25,7 @@ Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branc
 - C5c: orderForDisplay, categoriesProvider, CategoryActions (create and delete in one UnitOfWork.run); 7 C5c contract tests pass.
 - C5d: CategoriesScreen (tabs, list, delete with confirmation, MSG-16 + retry), AddCategorySheet, confirmDeleteCategory; 8 C5d contract tests pass.
 - C5e: Settings › Categories entry (route name, no cross-feature import); #73 passes.
+- C5f: /categoriesScreen top-level route (D14).
 
 ## Decisions made in this story
 - Owner 2026-12-07: P-1 branch name; P-2 docs commit content; P-3 fixed ids for default categories, seed = insert-or-ignore + outbox; P-4 `CategoryName` trim, 1..50 code points; P-5 AC-13.2 domain + store part here, record-income UI in B-09.
@@ -32,7 +33,7 @@ Story: B-08 · Branch: `feat/b-08-categories` (renamed from the local B-03 branc
 - MSE 29 Q4, W3–W5: no `baseCurrency` write; no `preferences/main` at creation; AC-01.6 ILS = domain default `displayCurrencyOf(null)` only, UI in B-13 (OI-19); user doc create-if-absent (`runTransaction`) at sign-up and session start, typed failure, never blocks (OI-18).
 
 ## Next
-- C5f feat: register /categoriesScreen route in RouteGenerator.
+- Manual check (ar/en screenshots), then close docs commit.
 
 ## Open questions
 - MSE (B-06 R9): moving a transaction into a wallet whose `hasTransactions` is false is allowed (ADR-0008 checks exists, not deleted, not archived only), so that wallet stays deletable (I-14) while it holds a transaction. Require the flag on move (writer flags it in the same batch) or accept?
