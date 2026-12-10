@@ -238,5 +238,17 @@
   "createCategory": "Create category",
   "deleteCategoryTitle": "Delete this category?",
   "deleteCategoryBody": "Its transactions will show under \"Other\" and its budget will be removed.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "monthJanuary": "January",
+  "monthFebruary": "February",
+  "monthMarch": "March",
+  "monthApril": "April",
+  "monthMay": "May",
+  "monthJune": "June",
+  "monthJuly": "July",
+  "monthAugust": "August",
+  "monthSeptember": "September",
+  "monthOctober": "October",
+  "monthNovember": "November",
+  "monthDecember": "December"
 }
