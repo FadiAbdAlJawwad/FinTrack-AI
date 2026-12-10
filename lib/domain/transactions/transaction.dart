@@ -19,7 +19,9 @@ final class Income extends Transaction {
     required this.date,
     this.note,
   }) {
-    throw UnimplementedError('B09-1');
+    if (amount.minor <= 0) {
+      throw ArgumentError.value(amount.minor, 'amount', 'must be > 0 (I-01)');
+    }
   }
 
   @override
@@ -58,7 +60,9 @@ final class Expense extends Transaction {
     required this.date,
     this.note,
   }) {
-    throw UnimplementedError('B09-1');
+    if (amount.minor <= 0) {
+      throw ArgumentError.value(amount.minor, 'amount', 'must be > 0 (I-01)');
+    }
   }
 
   @override

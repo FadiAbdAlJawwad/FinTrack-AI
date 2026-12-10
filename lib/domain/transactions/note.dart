@@ -55,7 +55,16 @@ final class Note {
   static const maxCodePoints = 500;
 
   /// Trims, then: empty → NoNote (saved as no note); 1..500 Unicode code points → ValidNote; more → InvalidNote(tooLong) (AC-05.11, P-5).
-  static NoteResult parse(String raw) => throw UnimplementedError('B09-1');
+  static NoteResult parse(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      return const NoNote();
+    }
+    if (trimmed.runes.length > maxCodePoints) {
+      return const InvalidNote(NoteError.tooLong);
+    }
+    return ValidNote(Note._(trimmed));
+  }
 
   @override
   bool operator ==(Object other) =>
