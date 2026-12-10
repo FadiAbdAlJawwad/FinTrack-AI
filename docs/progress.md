@@ -8,13 +8,13 @@ Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.
 - B-08 closed: merged as `c31dfdc` (squash title "Feat/b 08 categories": 4th G-5 break, lesson 2026-11-19 extended; `main` not rewritten).
 - Block opened: progress reset, 05 §7 B-09 doing, C-07 cap 500; 05 §9 OI-33..OI-35 restored (written for B-08 close, missing from `9f9bba1`) and OI-36 added (MSE 31 Q3).
 - MSE 31 applied: 02 v1.9 AC-05.11 (note length), AC-05.12 (amount above the maximum).
+- OI-30: PR-title check in its own workflow `.github/workflows/pr-title.yml` (`pull_request` opened, edited, synchronize, reopened; title via `env:`; no third-party action). Own file, not a `ci.yml` job: an `edited` event in `ci.yml` would re-run or cancel the test jobs (shared concurrency group). Required check `pr-title` set by the owner after its first run.
 
 ## Decisions made in this story
 - Owner 2026-12-10: P-1 story = B-09; P-2 branch `feat/b-09-income-expense`; P-3 `Transfer` domain type in B-10, balance SQL covers all kinds now (transfer branch tested with raw rows).
 - MSE 31 (owner accepted 2026-12-10): Q1 note cap 500 code points, trim, empty → absent; Q2 no new MSG-ID, 32-character raw input cap = `malformed` (unit test only); Q3 hide legacy edit and delete until B-11, accept the vanish of legacy Firestore transactions, voice and receipt prefill save through the new path; Q4 one story, push once, OI-28 formatter is the one separable part.
 
 ## Next
-- `chore(B-09)`: CI PR-title job (OI-30), before the first `contract(` commit.
 - `docs(B-09): plan` with parts `B09-1`..`B09-11`.
 
 ## Open questions
