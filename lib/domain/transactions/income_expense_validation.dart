@@ -1,6 +1,9 @@
 import '../categories/category.dart';
+import '../money/money.dart';
+import '../money/parse_money.dart';
 import '../time/local_date.dart';
 import '../wallets/wallet.dart';
+import 'note.dart';
 import 'transaction.dart';
 
 enum IncomeExpenseType { income, expense }
@@ -83,4 +86,107 @@ IncomeExpenseValidation validateIncomeExpense({
   LocalDate? date,
   String noteText = '',
   required LocalDate today,
-}) => throw UnimplementedError('B09-3');
+}) {
+  final errors = <TransactionField, TransactionFieldError>{};
+
+  if (type == null) {
+    errors[TransactionField.type] = TransactionFieldError.empty;
+  }
+
+  Money? validAmount;
+  if (amountText == null) {
+    errors[TransactionField.amount] = TransactionFieldError.empty;
+  } else {
+    final trimmedAmount = amountText.trim();
+    if (trimmedAmount.isEmpty) {
+      errors[TransactionField.amount] = TransactionFieldError.empty;
+    } else if (trimmedAmount.startsWith('-')) {
+      errors[TransactionField.amount] = TransactionFieldError.notPositive;
+    } else if (wallet != null) {
+      final parseResult = parseMoney(
+        amountText,
+        wallet.openingBalance.currency,
+      );
+      switch (parseResult) {
+        case ParsedMoney(:final money):
+          if (money.minor == 0) {
+            errors[TransactionField.amount] = TransactionFieldError.notPositive;
+          } else {
+            validAmount = money;
+          }
+        case InvalidAmount(:final error):
+          errors[TransactionField.amount] = switch (error) {
+            AmountError.empty => TransactionFieldError.empty,
+            AmountError.malformed => TransactionFieldError.malformed,
+            AmountError.tooManyDecimals =>
+              TransactionFieldError.tooManyDecimals,
+            AmountError.aboveMaximum => TransactionFieldError.aboveMaximum,
+          };
+      }
+    }
+  }
+
+  if (wallet == null) {
+    errors[TransactionField.wallet] = TransactionFieldError.empty;
+  } else if (wallet.status == WalletStatus.archived) {
+    errors[TransactionField.wallet] = TransactionFieldError.archived;
+  }
+
+  if (category == null) {
+    errors[TransactionField.category] = TransactionFieldError.empty;
+  } else if (type != null) {
+    final expectedCategoryType = switch (type) {
+      IncomeExpenseType.income => CategoryType.income,
+      IncomeExpenseType.expense => CategoryType.expense,
+    };
+    if (category.type != expectedCategoryType) {
+      errors[TransactionField.category] = TransactionFieldError.wrongType;
+    }
+  }
+
+  if (date == null) {
+    errors[TransactionField.date] = TransactionFieldError.empty;
+  } else if (date.isAfter(today)) {
+    errors[TransactionField.date] = TransactionFieldError.inFuture;
+  }
+
+  Note? validNote;
+  final noteResult = Note.parse(noteText);
+  switch (noteResult) {
+    case ValidNote(:final value):
+      validNote = value;
+    case NoNote():
+      validNote = null;
+    case InvalidNote():
+      errors[TransactionField.note] = TransactionFieldError.tooLong;
+  }
+
+  if (errors.isEmpty &&
+      type != null &&
+      wallet != null &&
+      category != null &&
+      validAmount != null &&
+      date != null) {
+    final transaction = switch (type) {
+      IncomeExpenseType.income => Income(
+        id: id,
+        walletId: wallet.id,
+        categoryId: category.id,
+        amount: validAmount,
+        date: date,
+        note: validNote,
+      ),
+      IncomeExpenseType.expense => Expense(
+        id: id,
+        walletId: wallet.id,
+        categoryId: category.id,
+        amount: validAmount,
+        date: date,
+        note: validNote,
+      ),
+    };
+    return ValidIncomeExpense(transaction);
+  }
+
+  return InvalidIncomeExpense(Map.unmodifiable(errors));
+}
