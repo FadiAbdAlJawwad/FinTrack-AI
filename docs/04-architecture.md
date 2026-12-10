@@ -144,7 +144,7 @@ users/{uid}/wallets/{walletId}       + hasTransactions (false → true only)
 users/{uid}/categories/{categoryId}
 users/{uid}/transactions/{txId}      kind: income | expense | transfer
 users/{uid}/budgets/{budgetId}
-users/{uid}/rates/{date}_{currency}  one rate per (date, currency); create only (ADR-0011)
+users/{uid}/rates/{date}_{currency}  one rate per (date, currency); create; identical re-write only (ADR-0012)
 ```
 Every synced document carries `serverUpdatedAt` (server timestamp) and `deleted` (bool). Fee document id is derived from its transfer id (I-07).
 

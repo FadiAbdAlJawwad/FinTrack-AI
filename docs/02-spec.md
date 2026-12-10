@@ -1,12 +1,13 @@
 # 02-spec — FinTrack-AI
 
-Status: Accepted v1.7 · 2026-12-07 · Owner: Fadi Abd AlJawwad
+Status: Accepted v1.8 · 2026-12-09 · Owner: Fadi Abd AlJawwad
 Changes in v1.1: test-immutability rule added to Conventions.
 Changes in v1.2 (from 03-domain review): account creation ACs (AC-01.6, AC-01.7); "transfer fee" wording; AC-04.3 wording; category renaming listed as Not now.
 Changes in v1.3 (from architecture review): AC-04.8 arrival order; AC-03.7 wallet appearance; AC-08.7 image budget; "outdated" measured from the last successful refresh (AC-10.4, BR-17, MSG-10); NFR-02 split into voice and receipt; network assumption.
 Changes in v1.4 (final review, `claude/fintrack/06-final-review.md`): AC-01.8 sign-out with pending changes; AC-03.8 edit wallet; AC-04.1 never-used wallets only; AC-04.3 and AC-04.9 archived-wallet edits; AC-11.5 weekend gaps are exact; MSG-15.
 Changes in v1.5 (owner, 2026-11-15, S03 §22): digits, separators, and month names (BR-30..BR-32, AC-05.8..AC-05.10, NFR-10).
 Changes in v1.7 (MSE 29, B-08): AC-13.4 and AC-13.6 "shown under Other" (ADR-0013); AC-13.7 category name length.
+Changes in v1.8 (ADR-0012, B-03): BR-24 exception for reference rates; AC-14.8.
 Changes in v1.6 (FinTrack project review, owner 2026-11-15): MSG-16 for unexpected failures; `,` grouping in BR-30 approved.
 Source of truth above this file: `docs/01-brief.md` (Accepted v1.2). Where they conflict, the brief wins until this spec is accepted.
 Review log: Gemini skeptical-tester review of v1, accepted/rejected items recorded in `claude/fintrack/02-spec-review-v1.md`.
@@ -213,6 +214,7 @@ As the owner, I want the app to work without internet, so that connectivity neve
 - **AC-14.5 (offline reading)** Given no connectivity, when the owner views balances, history, insights, and budgets, then all are available from local data.
 - **AC-14.6 (unhappy: connection drops mid-sync)** Given sync is in progress, when connectivity drops, then unsent changes stay queued, sync resumes when connectivity returns, and no change is duplicated or lost.
 - **AC-14.7 (unhappy: session expired)** Given the sign-in session expired while offline, when connectivity returns, then queued changes stay on the device, MSG-13 asks the owner to sign in, and sync completes after sign-in without loss.
+- **AC-14.8 (rate already on the server)** Given a reference rate was saved on this device, when the server rejects it because it already holds a different value for that date and currency, then the device uses the server's value, no banner is shown, and nothing appears in Needs attention. `[PROPOSED]`
 
 ---
 
@@ -268,7 +270,7 @@ Each message exists in Arabic and English. Tests assert the ID.
 | BR-21 | The system shall not store receipt images.                                                                                                                                                                                                            |
 | BR-22 | When the owner first uses voice or receipt entry, the system shall disclose external AI processing and require acknowledgment.                                                                                                                        |
 | BR-23 | While offline, the system shall provide every function except voice and receipt entry.                                                                                                                                                                |
-| BR-24 | If the server rejects a synced change, then the system shall show an in-app banner and keep the item in Needs attention.                                                                                                                              |
+| BR-24 | If the server rejects a synced change, then the system shall show an in-app banner and keep the item in Needs attention, except a reference rate whose key the server already holds with a different value (ADR-0012).                                |
 | BR-25 | When two devices change the same transaction, the system shall keep the change that reached the server last; a deletion wins over an edit.                                                                                                            |
 | BR-26 | While app lock is on, the system shall require biometric or device-credential authentication at launch and after 30 seconds or more in the background.                                                                                                |
 | BR-27 | The system shall allow only the owner to read or change the account's data.                                                                                                                                                                           |

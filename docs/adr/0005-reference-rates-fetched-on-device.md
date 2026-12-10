@@ -1,7 +1,7 @@
 # ADR-0005 — Reference rates: fetched by the device, synced per owner, USD pivot
 
 Status: Accepted · 2026-11-16 · Decider: Fadi Abd AlJawwad
-Amended by: ADR-0006 (JOD from the source; the JOD bullet below is superseded); ADR-0011 (Firestore storage: one document per (date, currency))
+Amended by: ADR-0006 (JOD from the source; the JOD bullet below is superseded); ADR-0011 (Firestore storage: one document per (date, currency)); ADR-0012 (Fetch bullet: Bank of Israel provider, fetched in windows)
 Revision: v2 after devil's-advocate review. v1 kept rates on each device only and JOD as one configuration value.
 Drivers: correctness (R-02b, R-03, R-04, AC-11.2, NFR-05), convergence across devices (AC-14.4), offline (BR-23), cost (no server job).
 
