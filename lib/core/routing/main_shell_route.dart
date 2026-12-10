@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app_routes.dart';
+import 'landing.dart';
 import '../../features/shell/presentation/screens/main_shell_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
 import '../../features/analytics/presentation/screens/analytics_screen.dart';
@@ -39,7 +40,10 @@ StatefulShellRoute buildMainShellRoute({
           GoRoute(
             path: AppRoutes.walletsScreen,
             name: AppRoutes.walletsScreenName,
-            builder: (context, state) => const WalletsScreen(),
+            builder: (context, state) => WalletsScreen(
+              openCreateSheet:
+                  state.uri.queryParameters[createWalletQueryKey] == '1',
+            ),
           ),
         ],
       ),

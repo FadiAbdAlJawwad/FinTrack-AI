@@ -9,6 +9,7 @@ class AppRoutes {
   static const String analyticsScreen = '/analyticsScreen';
   static const String walletsScreen = '/walletsScreen';
   static const String settingsScreen = '/settingsScreen';
+  static const String categoriesScreen = '/categoriesScreen';
   static const String transactionsScreen = '/transactionsScreen';
   static const String transactionDetailsWithId = '/transactionDetails/:id';
   static const String voiceEntry = '/voiceEntry';
@@ -24,6 +25,7 @@ class AppRoutes {
   static const String analyticsScreenName = 'analyticsScreen';
   static const String walletsScreenName = 'walletsScreen';
   static const String settingsScreenName = 'settingsScreen';
+  static const String categoriesScreenName = 'categoriesScreen';
   static const String transactionsScreenName = 'transactionsScreen';
   static const String transactionDetailsName = 'transactionDetails';
   static const String voiceEntryName = 'voiceEntry';

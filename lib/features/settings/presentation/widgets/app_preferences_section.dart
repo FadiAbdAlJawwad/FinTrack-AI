@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../../../core/extension/app_sizes.dart';
 import '../../../../core/extension/text_style_extension.dart';
 import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/theme_provider.dart';
+import '../../../../core/routing/app_routes.dart';
 import '../../../currency/domain/models/app_currency.dart';
 import '../../../currency/presentation/state/currency_controller.dart';
 import '../../../currency/presentation/widgets/currency_selector_dialog.dart';
@@ -83,6 +85,12 @@ class AppPreferencesSection extends ConsumerWidget {
               builder: (_) => const CurrencySelectorDialog(),
             );
           },
+        ),
+        ListTile(
+          leading: const Icon(Icons.category_outlined),
+          title: Text(context.loc.settingsCategories),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.pushNamed(AppRoutes.categoriesScreenName),
         ),
       ],
     );

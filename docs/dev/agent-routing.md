@@ -1,6 +1,6 @@
 # Agent routing and executor prompt template
 
-Status: v1.3 · 2026-12-03 (prompt parts, MSE doc 25) · Owner: Fadi Abd AlJawwad
+Status: v1.4 · 2026-12-09 (MSE 30 A14, A15) · v1.3 · 2026-12-03 (prompt parts, MSE doc 25) · Owner: Fadi Abd AlJawwad
 Source: FinTrack project Instructions (Oct–Nov 2026 trials), moved here so one file holds it. Update after every calibration task.
 
 ## Routing
@@ -35,7 +35,7 @@ Too big if: more than one module, schema + logic + UI together, more than one st
 
 **Prompt parts.** One contract or implementation prompt covers one part. Split a part if any is true: it spans more than one layer (domain · data · presentation); it combines two of {new types and stubs, code generation, widget tests}; it creates or edits more than 4 hand-written files (generated files not counted); it adds more than 8 tests. The numbers trigger a split; they are not quotas: never merge test cases or move tests into fewer files to fit them. Limits are provisional (2026-12-03); recalibrate after three stories.
 
-The plan lists parts as `P-<n>a`, `P-<n>b`, … with layer, files, tests, depends-on, and commit subject. Order follows dependencies: domain → data → presentation. When a story adds tests of a new kind, part 1 creates the shared harness in `test/support/` and the owner approves part 1 before part 2 starts; later parts import the harness.
+From B-09 the plan lists parts as `<story>-<n>` (`B09-1`, `B09-2`, …), never with a letter prefix: letters collide with decision and finding IDs (`P-xx`, `R-xx`, `S1`; MSE 30 A15). Plans before B-09 keep their IDs. Each part has layer, files, tests, depends-on, and commit subject. Order follows dependencies: domain → data → presentation. When a story adds tests of a new kind, part 1 creates the shared harness in `test/support/` and the owner approves part 1 before part 2 starts; later parts import the harness.
 
 Each part ends with: `flutter analyze` clean; its new tests fail only with the stub's not-implemented error (contract) or pass (implementation); every test that passed before still passes. The full gate is required at the last part, before push (G-4).
 
@@ -85,7 +85,7 @@ Use `-D` only when `git branch -vv` showed `[origin/<branch>: gone]` and `git lo
 
 ## Executor prompt template (S03 loop)
 
-One story per branch. The contract commit message starts with `contract(US-xx):`; from stage 0 item B-05 "Gate and guards", CI fails if any file under `test/` changes after that commit on the branch; until then the owner checks `git diff <contract-commit> -- test/` before merging. Deleting tests of removed code (gap R-04) happens in a `retire(<ID>)` commit before the first contract commit when possible; after it, the owner makes the deletion in its own `contract(<ID>)` commit under G-10, before the implementation commit that removes the code. Items that only remove or restructure code have no contract step: the gate stays green and the PR explains any change in the test count. Two prompts per story: **contract** (types + failing AC tests; owner approves and commits) then **implementation** (tests read-only).
+One story per branch. The contract commit message starts with `contract(US-xx):`; after the first `contract(` commit on the branch, CI fails if a commit whose subject does not start with `contract(` changes a C-18 path (G-10; MSE 30 A14). Deleting tests of removed code (gap R-04) happens in a `retire(<ID>)` commit before the first contract commit when possible; after it, the owner makes the deletion in its own `contract(<ID>)` commit under G-10, before the implementation commit that removes the code. Items that only remove or restructure code have no contract step: the gate stays green and the PR explains any change in the test count. Two prompts per story: **contract** (types + failing AC tests; owner approves and commits) then **implementation** (tests read-only).
 
 ```
 Target: <tool> → <model> (new session) · Why: <one line> · Fallback: <tool → model>

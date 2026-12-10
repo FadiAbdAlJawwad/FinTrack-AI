@@ -1,6 +1,7 @@
 # ADR-0006 — JOD rates come from the rate source
 
 Status: Accepted · 2026-11-15 · Decider: Fadi Abd AlJawwad
+Amended by: ADR-0012 (source of ILS and JOD: Bank of Israel provider)
 Supersedes: the JOD bullet of ADR-0005 ("JOD derived at fetch time from the USD peg"). All other ADR-0005 decisions stay in force.
 
 ## Context

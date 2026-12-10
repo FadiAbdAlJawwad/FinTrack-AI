@@ -601,4 +601,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get insufficientBalance => 'الرصيد غير كافٍ';
+
+  @override
+  String get categoryDefaultFood => 'طعام';
+
+  @override
+  String get categoryDefaultTransport => 'مواصلات';
+
+  @override
+  String get categoryDefaultShopping => 'تسوق';
+
+  @override
+  String get categoryDefaultEntertainment => 'ترفيه';
+
+  @override
+  String get categoryDefaultFees => 'رسوم';
+
+  @override
+  String get categoryDefaultOtherExpense => 'أخرى';
+
+  @override
+  String get categoryDefaultOtherIncome => 'أخرى';
+
+  @override
+  String get categoryDefaultSalary => 'راتب';
+
+  @override
+  String get settingsCategories => 'الفئات';
+
+  @override
+  String get categoriesTitle => 'الفئات';
+
+  @override
+  String get addCategoryTitle => 'فئة جديدة';
+
+  @override
+  String get categoryNameLabel => 'اسم الفئة';
+
+  @override
+  String get categoryNameHint => 'مثال: قهوة';
+
+  @override
+  String get categoryNameRequired => 'أدخل اسم الفئة';
+
+  @override
+  String get categoryNameTooLong => 'يجب ألا يزيد الاسم عن 50 حرفًا';
+
+  @override
+  String get categoryNameExists => 'توجد فئة بهذا الاسم';
+
+  @override
+  String get createCategory => 'إنشاء الفئة';
+
+  @override
+  String get deleteCategoryTitle => 'حذف هذه الفئة؟';
+
+  @override
+  String get deleteCategoryBody =>
+      'ستظهر معاملاتها تحت «أخرى» وستُحذف ميزانيتها.';
+
+  @override
+  String get retry => 'حاول مرة أخرى';
 }

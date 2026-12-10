@@ -176,7 +176,7 @@ Notes
 | I-19 | Only the owner reads or writes the owner's data                                                                                                                                                                                                        | BR-27             | Rules                                                 |
 | I-20 | A draft is never persisted, starts with an empty type, and can only become an income or an expense                                                                                                                                                     | BR-07, BR-19      | Domain                                                |
 | I-21 | `ExchangeRate.perUsdMicros` is an integer with 0 < value ≤ 10^12 (rate × 10^6; ADR-0007, ADR-0009), currency ≠ USD, one rate per (date, currency); a stored row does not change                                                                        | NFR-07, AC-11.2   | Domain + Data + Rules                                 |
-| I-22 | Every income or expense references an existing category of the right type; when a custom category is deleted its references move to the matching "Other" system category                                                                               | AC-13.4, AC-13.6  | Domain                                                |
+| I-22 | Every income or expense references a category of the right type; a reference to a deleted or missing category reads as the matching "Other" system category (effective category)                                                                       | AC-13.4, AC-13.6  | Data (ADR-0013)                                       |
 | I-23 | `Wallet.currency` and `Category.type` never change after creation                                                                                                                                                                                      | BR-02, I-10       | Domain + Rules                                        |
 | I-24 | Currency ∈ {ILS, USD, JOD}; wallet kind ∈ {cash, eWallet, bank}                                                                                                                                                                                        | BR-03, AC-03.1    | Domain (enums) + Rules                                |
 | I-25 | All versions of one category's budget share one currency: the owner's display currency when the first version was created                                                                                                                              | AC-12.6           | Domain                                                |
@@ -294,7 +294,7 @@ stateDiagram-v2
 Forbidden
 - Delete of a default or system category (I-15).
 - Change of type (I-23).
-- Deleted → referenced: every reference moves to the matching "Other" (I-22), including references synced later (AC-13.6).
+- Deleted → referenced: every reference reads as the matching "Other" (I-22, ADR-0013), including references synced later (AC-13.6).
 
 ### Budget version
 

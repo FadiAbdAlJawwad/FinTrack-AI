@@ -604,4 +604,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get insufficientBalance => 'Insufficient balance';
+
+  @override
+  String get categoryDefaultFood => 'Food';
+
+  @override
+  String get categoryDefaultTransport => 'Transport';
+
+  @override
+  String get categoryDefaultShopping => 'Shopping';
+
+  @override
+  String get categoryDefaultEntertainment => 'Entertainment';
+
+  @override
+  String get categoryDefaultFees => 'Fees';
+
+  @override
+  String get categoryDefaultOtherExpense => 'Other';
+
+  @override
+  String get categoryDefaultOtherIncome => 'Other';
+
+  @override
+  String get categoryDefaultSalary => 'Salary';
+
+  @override
+  String get settingsCategories => 'Categories';
+
+  @override
+  String get categoriesTitle => 'Categories';
+
+  @override
+  String get addCategoryTitle => 'New category';
+
+  @override
+  String get categoryNameLabel => 'Category name';
+
+  @override
+  String get categoryNameHint => 'e.g. Coffee';
+
+  @override
+  String get categoryNameRequired => 'Enter a category name';
+
+  @override
+  String get categoryNameTooLong => 'Name must be 50 characters or fewer';
+
+  @override
+  String get categoryNameExists => 'A category with this name already exists';
+
+  @override
+  String get createCategory => 'Create category';
+
+  @override
+  String get deleteCategoryTitle => 'Delete this category?';
+
+  @override
+  String get deleteCategoryBody =>
+      'Its transactions will show under \"Other\" and its budget will be removed.';
+
+  @override
+  String get retry => 'Try again';
 }

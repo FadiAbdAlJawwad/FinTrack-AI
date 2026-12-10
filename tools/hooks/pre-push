@@ -1,0 +1,13 @@
+#!/bin/sh
+# MSE 30 A12, G-4: full gate on a clean tree before any push.
+set -e
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "pre-push: working tree not clean; commit or stash first"
+  exit 1
+fi
+
+if ! dart format --output=none --set-exit-if-changed lib test || ! flutter analyze || ! flutter test; then
+  echo "pre-push: gate failed"
+  exit 1
+fi

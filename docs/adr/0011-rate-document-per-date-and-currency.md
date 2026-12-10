@@ -1,6 +1,7 @@
 # ADR-0011 — Rate documents: one Firestore document per (date, currency)
 
 Status: Accepted · 2026-12-06 · Decider: Fadi Abd AlJawwad
+Amended by: ADR-0012 (Rules bullet, Push bullet, Verification "501 rows → 2 outbox rows")
 Amends: ADR-0005 (Storage bullet, Firestore part only) and 04 §6 rates line. Source: MSE 26 D1.
 Drivers: write-once rows (I-21, ADR-0003), local/remote key parity (ADR-0010), Spark read quota.
 

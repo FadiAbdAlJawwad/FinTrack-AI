@@ -6,10 +6,13 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../data/drift/app_database.dart';
+import '../../data/drift/categories_writer.dart';
 import '../../data/drift/database_factory.dart';
+import '../../data/drift/drift_category_store.dart';
 import '../../data/drift/drift_unit_of_work.dart';
 import '../../data/drift/drift_wallet_store.dart';
 import '../../data/drift/wallets_writer.dart';
+import '../../domain/categories/category_store.dart';
 import '../../domain/persistence/unit_of_work.dart';
 import '../../domain/wallets/wallet_store.dart';
 import 'clock_provider.dart';
@@ -80,7 +83,31 @@ final walletStoreProvider = FutureProvider<WalletStore>((ref) async {
   return DriftWalletStore(db, WalletsWriter(db, ref.watch(clockProvider)));
 });
 
+/// P-12: same lifetime as databaseProvider (per uid).
+final categoryStoreProvider = FutureProvider<CategoryStore>((ref) async {
+  final db = await ref.watch(databaseProvider.future);
+  if (db == null) {
+    throw StateError('No signed-in user');
+  }
+  return DriftCategoryStore(db, CategoriesWriter(db, ref.watch(clockProvider)));
+});
+
 final walletIdProvider = Provider<String Function()>((ref) {
+  final random = Random.secure();
+  const chars =
+      'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  return () {
+    return String.fromCharCodes(
+      Iterable.generate(
+        20,
+        (_) => chars.codeUnitAt(random.nextInt(chars.length)),
+      ),
+    );
+  };
+});
+
+/// D11, F6: id of a new custom category; same shape as walletIdProvider (20 chars, Random.secure).
+final categoryIdProvider = Provider<String Function()>((ref) {
   final random = Random.secure();
   const chars =
       'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
