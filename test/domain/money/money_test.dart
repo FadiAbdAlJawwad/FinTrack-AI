@@ -99,12 +99,21 @@ void main() {
     expect(CurrencyCode.fromIso('EUR'), isNull);
   });
 
-  test('K-01 Money constructor rejects |minor| > maxMinorUnits', () {
-    final over = maxMinorUnits + 1;
-    expect(() => Money(over, CurrencyCode.ils), throwsA(isA<AssertionError>()));
+  test('OI-27 KR-1 #14: Money holds amounts above 10^12 (the bound applies at entry, not to the type)', () {
     expect(
-      () => Money(-over, CurrencyCode.ils),
-      throwsA(isA<AssertionError>()),
+      Money(maxMinorUnits + 1, CurrencyCode.ils).minor,
+      equals(maxMinorUnits + 1),
+    );
+    expect(
+      Money(-(maxMinorUnits + 1), CurrencyCode.ils).minor,
+      equals(-(maxMinorUnits + 1)),
+    );
+    expect(
+      const Money(
+        maxMinorUnits,
+        CurrencyCode.ils,
+      ).plus(const Money(maxMinorUnits, CurrencyCode.ils)).minor,
+      equals(2 * maxMinorUnits),
     );
   });
 
