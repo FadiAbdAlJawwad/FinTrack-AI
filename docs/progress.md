@@ -15,6 +15,7 @@ Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.
 - B09-3 implemented: validateIncomeExpense returns all field errors at once (P-6); 8 B09-3 contract tests pass.
 - B09-4 implemented: TransactionStore port; checkOverdraft (R-11, AC-05.6); KR-3 LocalDate dead branch removed; 3 B09-4 contract tests pass.
 - B09-5 implemented: integer formatter formatMinor/formatBigMinor (BR-30, OI-28, OI-4) and formatLocalDate with ARB month names (BR-32); 7 B09-5 contract tests pass.
+- B09-6 implemented (merged with B09-7, owner 2026-12-10): formatMoney is an adapter over the core integer formatter; Intl.defaultLocale no longer changes money text (OI-28); 2 B09-6 tests pass.
 
 ## Decisions made in this story
 - Owner 2026-12-10: P-1 story = B-09; P-2 branch `feat/b-09-income-expense`; P-3 `Transfer` domain type in B-10, balance SQL covers all kinds now (transfer branch tested with raw rows).
@@ -22,7 +23,7 @@ Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.
 - MSE 31 (owner accepted 2026-12-10): Q1 note cap 500 code points, trim, empty → absent; Q2 no new MSG-ID, 32-character raw input cap = `malformed` (unit test only); Q3 hide legacy edit and delete until B-11, accept the vanish of legacy Firestore transactions, voice and receipt prefill save through the new path; Q4 one story, push once, OI-28 formatter is the one separable part.
 
 ## Next
-- B09-6: formatter in transactions and wallets call sites (refactor, OI-28).
+- B09-8 contract: income and expense writer saveIncomeExpense (OI-12, P-10, AC-05.11 absent note).
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?
