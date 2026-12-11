@@ -127,6 +127,16 @@ class TransactionsWriter {
     }
   }
 
+  /// P-10, OI-12, ADR-0010/3–5: saves one income or expense row and exactly one outbox row, inside UnitOfWork.run only.
+  /// Guards, checked before any write (ArgumentError): kind is 'income' or 'expense'; walletId, categoryId, amountMinor, currency are non-null; transferId is null.
+  /// Wallet row: missing or deleted → StateError; tx.currency != wallet.currency → ArgumentError (AC-05.7).
+  /// New id → write 'set' with _transactionToSetData (null keys absent, so no 'note' key when note is null, AC-05.11).
+  /// Existing id → 'update' with the changed fields only; unchanged → no write (NFR-04, ADR-0010/4).
+  /// When the wallet's local hasTransactions is false: set it to true locally and append the write {collection: 'wallets', docId: walletId, op: 'update', data: {hasTransactions: true}} to the same outbox row (OI-12, ADR-0010/5).
+  /// Writes order: the transaction write first, then the wallet write. Keys (sorted): `transactions/<id>`, `wallets/<walletId>`, `categories/<categoryId>` (ADR-0010/3). No outbox row when there is no write.
+  Future<void> saveIncomeExpense(TransactionDto tx) =>
+      throw UnimplementedError('B09-8');
+
   Future<void> deleteTransfer(String transferId) async {
     assertInUnitOfWork();
 
