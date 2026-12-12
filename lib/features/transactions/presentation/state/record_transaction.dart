@@ -1,5 +1,3 @@
-// ignore_for_file: unused_field, unused_import
-
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../../../core/providers/clock_provider.dart';
@@ -9,6 +7,8 @@ import '../../../../domain/persistence/unit_of_work.dart';
 import '../../../../domain/time/clock.dart';
 import '../../../../domain/time/local_date.dart';
 import '../../../../domain/transactions/income_expense_validation.dart';
+import '../../../../domain/transactions/overdraft.dart';
+import '../../../../domain/transactions/transaction.dart';
 import '../../../../domain/transactions/transaction_store.dart';
 import '../../../../domain/wallets/wallet.dart';
 
@@ -90,10 +90,44 @@ final class RecordTransaction {
     LocalDate? date,
     String noteText = '',
     bool overdraftConfirmed = false,
-  }) => throw UnimplementedError('B09-11');
+  }) {
+    return _uow.run(() async {
+      final validation = validateIncomeExpense(
+        id: _newId(),
+        type: type,
+        amountText: amountText,
+        wallet: wallet,
+        category: category,
+        date: date,
+        noteText: noteText,
+        today: _clock.localToday(),
+      );
+      switch (validation) {
+        case InvalidIncomeExpense(:final errors):
+          return RecordRejected(errors);
+        case ValidIncomeExpense(:final value):
+          if (!overdraftConfirmed && value is Expense) {
+            final balance = await _store.balanceOf(value.walletId);
+            if (checkOverdraft(value, balance) ==
+                OverdraftCheck.needsConfirmation) {
+              return const RecordNeedsConfirmation();
+            }
+          }
+          await _store.create(value);
+          return RecordSaved(value.id);
+      }
+    });
+  }
 }
 
 /// Same wiring as createWalletUseCaseProvider: unitOfWorkProvider, transactionStoreProvider, domainClockProvider, transactionIdProvider.
 final recordTransactionProvider = FutureProvider.autoDispose<RecordTransaction>(
-  (ref) async => throw UnimplementedError('B09-11'),
+  (ref) async {
+    final uow = await ref.watch(unitOfWorkProvider.future);
+    final store = await ref.watch(transactionStoreProvider.future);
+    final clock = ref.watch(domainClockProvider);
+    final newId = ref.watch(transactionIdProvider);
+
+    return RecordTransaction(uow, store, clock, newId);
+  },
 );
