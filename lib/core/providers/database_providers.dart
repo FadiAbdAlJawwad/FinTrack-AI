@@ -14,6 +14,7 @@ import '../../data/drift/drift_wallet_store.dart';
 import '../../data/drift/wallets_writer.dart';
 import '../../domain/categories/category_store.dart';
 import '../../domain/persistence/unit_of_work.dart';
+import '../../domain/transactions/transaction_store.dart';
 import '../../domain/wallets/wallet_store.dart';
 import 'clock_provider.dart';
 import 'firebase_providers.dart';
@@ -92,6 +93,12 @@ final categoryStoreProvider = FutureProvider<CategoryStore>((ref) async {
   return DriftCategoryStore(db, CategoriesWriter(db, ref.watch(clockProvider)));
 });
 
+/// P-10, ADR-0001: same lifetime as databaseProvider (per uid). Builds DriftTransactionStore with its own TransactionsWriter(db, clockProvider);
+/// no writer provider is exposed (features use the TransactionStore port only). Signed out → StateError('No signed-in user').
+final transactionStoreProvider = FutureProvider<TransactionStore>(
+  (ref) async => throw UnimplementedError('B09-10'),
+);
+
 final walletIdProvider = Provider<String Function()>((ref) {
   final random = Random.secure();
   const chars =
@@ -120,3 +127,8 @@ final categoryIdProvider = Provider<String Function()>((ref) {
     );
   };
 });
+
+/// P-10: id of a new income or expense; same shape as walletIdProvider (20 chars, Random.secure).
+final transactionIdProvider = Provider<String Function()>(
+  (ref) => throw UnimplementedError('B09-10'),
+);
