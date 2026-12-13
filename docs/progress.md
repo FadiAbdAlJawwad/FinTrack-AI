@@ -20,6 +20,7 @@ Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.
 - B09-9 implemented: DriftTransactionStore lists income and expense with the effective category (ADR-0013), decodes strictly (OI-26, OI-27), sums R-01 in one SQL aggregate including raw transfer rows, creates through saveIncomeExpense; 8 B09-9 tests pass.
 - B09-10 implemented: transactionStoreProvider (DriftTransactionStore with its own TransactionsWriter, per uid, no public writer provider, ADR-0001) and transactionIdProvider (20 characters, Random.secure); 2 B09-10 tests pass.
 - B09-11 implemented: RecordTransaction (one UnitOfWork.run: validate, overdraft check for unconfirmed expenses, create) with RecordSaved / RecordRejected / RecordNeedsConfirmation, and transactionsListProvider over TransactionStore.watchAll (decode error as AsyncError, OI-26); shared harness test/support/drift_test_harness.dart (owner approved); 8 B09-11 tests pass.
+- B09-12a implemented: 9 ARB keys (en, ar), MessageId.msg06 (MSG-06), transactionFieldErrorText (P-6), prefillFromDraft (P-11 legacy enum → default category ids), activeWalletsProvider + activeCategoriesProvider over the core ports; 6 B09-12a tests pass.
 
 ## Decisions made in this story
 - Owner 2026-12-10: P-1 story = B-09; P-2 branch `feat/b-09-income-expense`; P-3 `Transfer` domain type in B-10, balance SQL covers all kinds now (transfer branch tested with raw rows).
@@ -27,7 +28,7 @@ Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.
 - MSE 31 (owner accepted 2026-12-10): Q1 note cap 500 code points, trim, empty → absent; Q2 no new MSG-ID, 32-character raw input cap = `malformed` (unit test only); Q3 hide legacy edit and delete until B-11, accept the vanish of legacy Firestore transactions, voice and receipt prefill save through the new path; Q4 one story, push once, OI-28 formatter is the one separable part.
 
 ## Next
-- B09-12 contract: add sheet on the new flow (RecordTransaction, MSG-06 confirm, save disabled while saving, P-11 voice prefill).
+- B09-12b contract: add sheet rewrite on RecordTransaction (MSG-06 confirm, save disabled while saving, P-11 prefill, no C-21 check, no cross-feature imports) + widget tests.
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?

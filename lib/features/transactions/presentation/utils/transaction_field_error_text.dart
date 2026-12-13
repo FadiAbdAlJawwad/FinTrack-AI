@@ -6,4 +6,17 @@ String transactionFieldErrorText(
   AppLocalizations loc,
   TransactionField field,
   TransactionFieldError error,
-) => throw UnimplementedError('B09-12a');
+) => switch (error) {
+  TransactionFieldError.empty =>
+    field == TransactionField.type
+        ? loc.txTypeRequired
+        : loc.walletFieldRequired,
+  TransactionFieldError.notPositive => loc.amountNotPositive,
+  TransactionFieldError.malformed => loc.invalidAmount,
+  TransactionFieldError.tooManyDecimals => loc.amountTooManyDecimals,
+  TransactionFieldError.aboveMaximum => loc.amountAboveMaximum,
+  TransactionFieldError.archived => loc.walletArchived,
+  TransactionFieldError.wrongType => loc.categoryWrongType,
+  TransactionFieldError.inFuture => loc.dateInFuture,
+  TransactionFieldError.tooLong => loc.noteTooLong,
+};
