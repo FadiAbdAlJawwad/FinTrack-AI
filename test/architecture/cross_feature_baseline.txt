@@ -49,9 +49,6 @@ lib/features/transactions/domain/models/transaction_model.dart -> lib/features/c
 lib/features/transactions/domain/usecases/calculate_totals_usecase.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/transactions/domain/usecases/convert_totals_usecase.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/transactions/domain/usecases/convert_totals_usecase.dart -> lib/features/currency/domain/usecases/money.dart
-lib/features/transactions/presentation/screens/transaction_details.dart -> lib/features/wallets/domain/models/wallet_model.dart
-lib/features/transactions/presentation/screens/transaction_details.dart -> lib/features/wallets/presentation/state/wallet_controller.dart
-lib/features/transactions/presentation/screens/transaction_details.dart -> lib/features/wallets/presentation/utils/wallet_display_name.dart
 lib/features/transactions/presentation/screens/transactions_screen.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/transactions/presentation/screens/transactions_screen.dart -> lib/features/currency/presentation/utils/money_format.dart
 lib/features/transactions/presentation/screens/transactions_screen.dart -> lib/features/dashboard/presentation/state/dashboard_controller.dart

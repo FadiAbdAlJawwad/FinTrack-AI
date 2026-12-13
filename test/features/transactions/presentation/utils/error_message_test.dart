@@ -101,4 +101,21 @@ void main() {
       loc.unknownError,
     );
   });
+
+  testWidgets('P-13 #83: an unmapped error logs its type only', (tester) async {
+    final context = await pumpContext(tester);
+    final loc = AppLocalizations.of(context);
+    final logs = <String>[];
+    final saved = debugPrint;
+    debugPrint = (String? m, {int? wrapWidth}) => logs.add(m ?? '');
+    try {
+      expect(
+        errorMessage(context, StateError('secret-details')),
+        loc.unknownError,
+      );
+      expect(logs, equals(['errorMessage: unmapped StateError']));
+    } finally {
+      debugPrint = saved;
+    }
+  });
 }
