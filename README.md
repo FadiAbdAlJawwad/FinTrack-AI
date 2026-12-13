@@ -20,6 +20,14 @@ Design goals:
 - **Works on weak connections.** The target is mid- and low-end Android phones on 3G-class networks. The app is moving to a local-first model: the phone's database is the source of truth and syncs to the cloud when a connection is available.
 - **Arabic first-class.** Full right-to-left layout, Arabic plural forms, and locale-aware number and date formatting, alongside English.
 - **Private and secure.** Biometric app lock, per-user access rules on the server, and no secrets in the repository.
+## Screenshots
+
+![FinTrack AI: home, biometric lock, and settings in English and Arabic](docs/screenshots/fintrack-overview.png)
+
+<p align="center"><img src="docs/screenshots/fintrack-voice-entry.gif" width="300" alt="Voice entry: speech is transcribed, then parsed by AI into a draft expense"></p>
+
+> Voice entry: the spoken sentence is turned into a draft transaction (amount, category, date, note). The user still picks the wallet before saving. Screens use demo data.
+
 ## Features
 
 | Area | Feature | Status |
