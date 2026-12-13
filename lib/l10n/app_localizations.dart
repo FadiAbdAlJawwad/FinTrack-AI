@@ -1429,6 +1429,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'December'**
   String get monthDecember;
+
+  /// B-09 AC-05.2
+  ///
+  /// In en, this message translates to:
+  /// **'Choose income or expense'**
+  String get txTypeRequired;
+
+  /// B-09 AC-05.4
+  ///
+  /// In en, this message translates to:
+  /// **'Amount must be greater than zero'**
+  String get amountNotPositive;
+
+  /// B-09 AC-05.3
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet is archived'**
+  String get walletArchived;
+
+  /// B-09 AC-05.3
+  ///
+  /// In en, this message translates to:
+  /// **'This category does not match the type'**
+  String get categoryWrongType;
+
+  /// B-09 AC-05.5
+  ///
+  /// In en, this message translates to:
+  /// **'Date cannot be in the future'**
+  String get dateInFuture;
+
+  /// B-09 AC-05.11
+  ///
+  /// In en, this message translates to:
+  /// **'Note is longer than 500 characters'**
+  String get noteTooLong;
+
+  /// B-09 AC-05.6
+  ///
+  /// In en, this message translates to:
+  /// **'Amount exceeds balance'**
+  String get overdraftConfirmTitle;
+
+  /// MSG-06
+  ///
+  /// In en, this message translates to:
+  /// **'This amount is more than the wallet balance. Save anyway?'**
+  String get overdraftConfirmMessage;
+
+  /// B-09 AC-05.6
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get overdraftConfirmAction;
 }
 
 class _AppLocalizationsDelegate

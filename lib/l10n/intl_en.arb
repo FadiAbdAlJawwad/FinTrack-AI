@@ -250,5 +250,41 @@
   "monthSeptember": "September",
   "monthOctober": "October",
   "monthNovember": "November",
-  "monthDecember": "December"
+  "monthDecember": "December",
+  "txTypeRequired": "Choose income or expense",
+  "@txTypeRequired": {
+    "description": "B-09 AC-05.2"
+  },
+  "amountNotPositive": "Amount must be greater than zero",
+  "@amountNotPositive": {
+    "description": "B-09 AC-05.4"
+  },
+  "walletArchived": "This wallet is archived",
+  "@walletArchived": {
+    "description": "B-09 AC-05.3"
+  },
+  "categoryWrongType": "This category does not match the type",
+  "@categoryWrongType": {
+    "description": "B-09 AC-05.3"
+  },
+  "dateInFuture": "Date cannot be in the future",
+  "@dateInFuture": {
+    "description": "B-09 AC-05.5"
+  },
+  "noteTooLong": "Note is longer than 500 characters",
+  "@noteTooLong": {
+    "description": "B-09 AC-05.11"
+  },
+  "overdraftConfirmTitle": "Amount exceeds balance",
+  "@overdraftConfirmTitle": {
+    "description": "B-09 AC-05.6"
+  },
+  "overdraftConfirmMessage": "This amount is more than the wallet balance. Save anyway?",
+  "@overdraftConfirmMessage": {
+    "description": "MSG-06"
+  },
+  "overdraftConfirmAction": "Save anyway",
+  "@overdraftConfirmAction": {
+    "description": "B-09 AC-05.6"
+  }
 }
