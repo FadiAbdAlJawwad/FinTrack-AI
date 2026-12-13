@@ -5,219 +5,229 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../../core/constant/color_manager.dart';
 import '../../../../core/extension/app_sizes.dart';
 import '../../../../core/extension/text_style_extension.dart';
-import '../../../../core/widgets/loading_overlay.dart';
+import '../../../../core/format/date_text.dart';
+import '../../../../core/l10n/message_id.dart';
+import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/widgets/bottom_sheet_drag_handle.dart';
+import '../../../../core/widgets/loading_overlay.dart';
+import '../../../../domain/categories/category.dart';
+import '../../../../domain/time/local_date.dart';
+import '../../../../domain/transactions/income_expense_validation.dart';
 import '../../domain/models/transaction_model.dart';
-import '../../domain/transaction_limits.dart';
-import '../../../currency/data/services/exchange_rate_service.dart';
-import '../../../currency/domain/models/app_currency.dart';
-import '../../../currency/domain/usecases/money.dart';
-import '../../../currency/presentation/state/currency_controller.dart';
-import '../../../wallets/domain/usecases/check_sufficient_balance_usecase.dart';
-import '../../../wallets/presentation/state/wallet_controller.dart';
-import '../../../wallets/presentation/state/wallets_overview_provider.dart';
-import '../state/transaction_controller.dart';
-import '../utils/transaction_display_title.dart';
-import '../utils/error_message.dart';
+import '../state/record_transaction.dart';
+import '../state/sheet_options_providers.dart';
+import '../state/voice_prefill.dart';
+import '../utils/transaction_field_error_text.dart';
 import 'amount_input_area.dart';
 import 'category_selector.dart';
+import 'confirm_overdraft.dart';
 import 'transaction_metadata_row.dart';
 import 'transaction_type_toggle.dart';
 import 'wallet_selector.dart';
 
 class AddTransactionBottomSheet extends HookConsumerWidget {
-  final TransactionModel? existingTransaction;
   final TransactionDraft? prefillDraft;
 
-  const AddTransactionBottomSheet({
-    super.key,
-    this.existingTransaction,
-    this.prefillDraft,
-  });
+  const AddTransactionBottomSheet({super.key, this.prefillDraft});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedType = useState(
-      existingTransaction?.type ??
-          prefillDraft?.type ??
-          TransactionType.expense,
+    ref.watch(recordTransactionProvider);
+
+    final walletsAsync = ref.watch(activeWalletsProvider);
+    final expenseCategoriesAsync = ref.watch(
+      activeCategoriesProvider(CategoryType.expense),
     );
-    final selectedCategory = useState<TransactionCategory?>(
-      existingTransaction?.category ?? prefillDraft?.category,
-    );
-    final selectedWalletId = useState<String?>(existingTransaction?.walletId);
-    final selectedDate = useState(
-      existingTransaction?.date ?? prefillDraft?.date ?? DateTime.now(),
+    final incomeCategoriesAsync = ref.watch(
+      activeCategoriesProvider(CategoryType.income),
     );
 
-    final tx = existingTransaction;
-    final initialNotesText = tx != null
-        ? (isAutoTitle(tx) ? '' : tx.title)
-        : (prefillDraft?.title ?? '');
-    final notesController = useTextEditingController(
-      text: initialNotesText.characters.take(maxNoteLength).toString(),
-    );
-    final isLoading = useState(false);
+    final wallets = walletsAsync.valueOrNull ?? const [];
+    final expenseCategories = expenseCategoriesAsync.valueOrNull ?? const [];
+    final incomeCategories = incomeCategoriesAsync.valueOrNull ?? const [];
 
-    final walletsAsync = ref.watch(walletControllerProvider);
-    final wallets = walletsAsync.valueOrNull ?? [];
-    ref.watch(walletsOverviewProvider);
-
-    final appCurrencyCode =
-        ref.watch(currencyControllerProvider).valueOrNull ?? 'USD';
-    final isEditing = existingTransaction != null;
-    final selectedInputCurrency = useState(
-      existingTransaction?.currency ?? appCurrencyFromCode(appCurrencyCode),
+    final selectedType = useState<IncomeExpenseType?>(null);
+    final selectedWalletId = useState<String?>(null);
+    final selectedCategoryId = useState<String?>(null);
+    final today = useMemoized(() => ref.read(domainClockProvider).localToday());
+    final selectedDate = useState<LocalDate>(today);
+    final amountController = useTextEditingController(text: '');
+    final notesController = useTextEditingController(text: '');
+    final errorsState = useState<Map<TransactionField, TransactionFieldError>>(
+      {},
     );
-    final amountController = useTextEditingController(
-      text: _initialAmountText(
-        existingTransaction,
-        prefillDraft,
-        selectedInputCurrency.value,
-      ),
-    );
-    useValueListenable(amountController);
+    final isPending = useState<bool>(false);
+    final prefillApplied = useState<bool>(false);
 
     useEffect(() {
-      if (selectedWalletId.value == null && wallets.isNotEmpty) {
-        selectedWalletId.value = wallets
-            .firstWhere((w) => w.isDefault, orElse: () => wallets.first)
-            .id;
-      }
-      return null;
-    }, [wallets.length]);
-
-    useEffect(() {
-      // An edited transaction keeps its own currency.
-      if (!isEditing) {
-        selectedInputCurrency.value = appCurrencyFromCode(appCurrencyCode);
-      }
-      return null;
-    }, [appCurrencyCode]);
-
-    final categories = categoriesForType(selectedType.value);
-
-    final amountMinor = parseMinorUnits(
-      amountController.text,
-      selectedInputCurrency.value,
-    );
-    final bool isFormValid =
-        amountMinor != null &&
-        amountMinor > 0 &&
-        selectedCategory.value != null &&
-        selectedWalletId.value != null &&
-        !isLoading.value;
-
-    Future<void> handleSave() async {
-      if (!isFormValid) return;
-
-      isLoading.value = true;
-      try {
-        if (selectedType.value == TransactionType.expense) {
-          final rateService = ref.read(exchangeRateServiceProvider);
-          double rateBetween(AppCurrency from, AppCurrency to) =>
-              rateService.rateBetween(from.code, to.code);
-
-          final walletsOverview = ref.read(walletsOverviewProvider).valueOrNull;
-
-          int? walletBalanceMinor;
-          AppCurrency baseCurrency = appCurrencyFromCode(appCurrencyCode);
-
-          if (walletsOverview != null) {
-            baseCurrency = walletsOverview.currency;
-            final walletBalance = walletsOverview.wallets
-                .where((wb) => wb.wallet.id == selectedWalletId.value)
-                .firstOrNull;
-            walletBalanceMinor = walletBalance?.balanceMinor;
-          }
-
-          int? replacedAmountMinorInBase;
-          if (existingTransaction != null &&
-              existingTransaction!.type == TransactionType.expense &&
-              existingTransaction!.walletId == selectedWalletId.value) {
-            try {
-              final rate = rateBetween(
-                existingTransaction!.currency,
-                baseCurrency,
-              );
-              replacedAmountMinorInBase = convertMinorUnits(
-                existingTransaction!.amountMinor,
-                existingTransaction!.currency,
-                baseCurrency,
-                rate,
-              );
-            } catch (_) {
-              replacedAmountMinorInBase = null;
-            }
-          }
-
+      if (walletsAsync.hasValue && !prefillApplied.value) {
+        if (wallets.isNotEmpty) selectedWalletId.value ??= wallets.first.id;
+        if (prefillDraft != null) {
           final selectedWallet = wallets
               .where((w) => w.id == selectedWalletId.value)
               .firstOrNull;
-          final transactions =
-              ref.read(transactionControllerProvider).valueOrNull ?? [];
-          final hasIncome = transactions.any(
-            (t) =>
-                t.walletId == selectedWalletId.value &&
-                t.type == TransactionType.income,
-          );
-          final walletHasHistory =
-              (selectedWallet?.openingBalanceMinor != null) || hasIncome;
-
-          final hasBalance = hasSufficientBalance(
-            walletBalanceMinor: walletBalanceMinor,
-            baseCurrency: baseCurrency,
-            amountMinor: amountMinor,
-            amountCurrency: selectedInputCurrency.value,
-            type: selectedType.value,
-            replacedAmountMinorInBase: replacedAmountMinorInBase,
-            rateBetween: rateBetween,
-            walletHasHistory: walletHasHistory,
-          );
-
-          if (!hasBalance) {
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.loc.insufficientBalance)),
-              );
-            }
-            return;
-          }
+          final decimals =
+              selectedWallet?.openingBalance.currency.decimals ?? 2;
+          final p = prefillFromDraft(prefillDraft!, decimals: decimals);
+          selectedType.value = p.type;
+          amountController.text = p.amountText;
+          selectedCategoryId.value = p.categoryId;
+          selectedDate.value = p.date ?? today;
+          notesController.text = p.noteText;
         }
+        prefillApplied.value = true;
+      }
+      return null;
+    }, [walletsAsync.hasValue]);
 
-        final transaction = _buildTransactionFromForm(
-          existingTransaction: existingTransaction,
-          amountMinor: amountMinor,
-          currency: selectedInputCurrency.value,
+    final selectedWallet = wallets
+        .where((w) => w.id == selectedWalletId.value)
+        .firstOrNull;
+    final allCategories = [...expenseCategories, ...incomeCategories];
+
+    final chipsCategories = switch (selectedType.value) {
+      IncomeExpenseType.expense => expenseCategories,
+      IncomeExpenseType.income => incomeCategories,
+      null => const <Category>[],
+    };
+
+    final typeError = errorsState.value[TransactionField.type];
+    final amountError = errorsState.value[TransactionField.amount];
+    final walletError = errorsState.value[TransactionField.wallet];
+    final categoryError = errorsState.value[TransactionField.category];
+    final dateError = errorsState.value[TransactionField.date];
+    final noteError = errorsState.value[TransactionField.note];
+
+    final typeErrorText = typeError != null
+        ? transactionFieldErrorText(
+            context.loc,
+            TransactionField.type,
+            typeError,
+          )
+        : null;
+    final amountErrorText = amountError != null
+        ? transactionFieldErrorText(
+            context.loc,
+            TransactionField.amount,
+            amountError,
+          )
+        : null;
+    final walletErrorText = walletError != null
+        ? transactionFieldErrorText(
+            context.loc,
+            TransactionField.wallet,
+            walletError,
+          )
+        : null;
+    final categoryErrorText = categoryError != null
+        ? transactionFieldErrorText(
+            context.loc,
+            TransactionField.category,
+            categoryError,
+          )
+        : null;
+    final dateErrorText = dateError != null
+        ? transactionFieldErrorText(
+            context.loc,
+            TransactionField.date,
+            dateError,
+          )
+        : null;
+    final noteErrorText = noteError != null
+        ? transactionFieldErrorText(
+            context.loc,
+            TransactionField.note,
+            noteError,
+          )
+        : null;
+
+    Future<void> handleSave() async {
+      if (isPending.value) return;
+      isPending.value = true;
+      var saved = false;
+      try {
+        final currentWallet = wallets
+            .where((w) => w.id == selectedWalletId.value)
+            .firstOrNull;
+        final currentCategory = allCategories
+            .where((c) => c.id == selectedCategoryId.value)
+            .firstOrNull;
+
+        final record = await ref.read(recordTransactionProvider.future);
+        var result = await record(
           type: selectedType.value,
-          category: selectedCategory.value!,
-          notesText: notesController.text,
+          amountText: amountController.text,
+          wallet: currentWallet,
+          category: currentCategory,
           date: selectedDate.value,
-          walletId: selectedWalletId.value!,
+          noteText: notesController.text,
         );
-
-        if (existingTransaction == null) {
-          await ref
-              .read(transactionControllerProvider.notifier)
-              .addTransaction(transaction);
-        } else {
-          await ref
-              .read(transactionControllerProvider.notifier)
-              .updateTransaction(transaction);
+        if (result is RecordNeedsConfirmation) {
+          if (!context.mounted) return;
+          isPending.value = false;
+          final confirmed = await confirmOverdraft(context);
+          if (!confirmed) return;
+          isPending.value = true;
+          result = await record(
+            type: selectedType.value,
+            amountText: amountController.text,
+            wallet: currentWallet,
+            category: currentCategory,
+            date: selectedDate.value,
+            noteText: notesController.text,
+            overdraftConfirmed: true,
+          );
         }
-
-        if (context.mounted) {
-          Navigator.pop(context);
+        switch (result) {
+          case RecordSaved():
+            saved = true;
+            if (context.mounted) {
+              Navigator.pop(context);
+            }
+          case RecordRejected(:final errors):
+            errorsState.value = errors;
+          case RecordNeedsConfirmation():
+            break;
         }
       } catch (e) {
+        debugPrint(e.runtimeType.toString());
         if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(errorMessage(context, e))));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(messageText(context.loc, MessageId.msg16))),
+          );
         }
       } finally {
-        isLoading.value = false;
+        if (!saved && context.mounted) {
+          isPending.value = false;
+        }
       }
     }
+
+    Future<void> handleDateTap() async {
+      final pickerDate = selectedDate.value.compareTo(today) > 0
+          ? today
+          : selectedDate.value;
+      final initialDateTime = DateTime(
+        pickerDate.year,
+        pickerDate.month,
+        pickerDate.day,
+      );
+      final todayDateTime = DateTime(today.year, today.month, today.day);
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: initialDateTime,
+        firstDate: DateTime(2000),
+        lastDate: todayDateTime,
+      );
+      if (picked != null) {
+        selectedDate.value = LocalDate(picked.year, picked.month, picked.day);
+      }
+    }
+
+    final dateText = formatLocalDate(
+      selectedDate.value,
+      (m) => monthNameOf(context.loc, m),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -238,32 +248,34 @@ class AddTransactionBottomSheet extends HookConsumerWidget {
                 context.addVerticalSpace(20),
                 TransactionTypeToggle(
                   selectedType: selectedType.value,
-                  onChanged: (TransactionType type) {
+                  onChanged: (type) {
                     selectedType.value = type;
-                    selectedCategory.value = null;
+                    selectedCategoryId.value = null;
                   },
                 ),
+                if (typeErrorText != null) ...[
+                  context.addVerticalSpace(4),
+                  Text(
+                    typeErrorText,
+                    style: context.labelSmall.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
                 context.addVerticalSpace(32),
                 AmountInputArea(
                   controller: amountController,
                   type: selectedType.value,
-                  currency: selectedInputCurrency.value,
-                  onCurrencyChanged: (currency) =>
-                      selectedInputCurrency.value = currency,
+                  currencyCode: selectedWallet?.openingBalance.currency.isoCode,
+                  errorText: amountErrorText,
                 ),
                 context.addVerticalSpace(24),
                 TransactionMetadataRow(
-                  selectedDate: selectedDate.value,
+                  dateText: dateText,
+                  dateErrorText: dateErrorText,
                   notesController: notesController,
-                  onDateTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: selectedDate.value,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) selectedDate.value = picked;
-                  },
+                  noteErrorText: noteErrorText,
+                  onDateTap: handleDateTap,
                 ),
                 context.addVerticalSpace(24),
                 Text(
@@ -274,21 +286,20 @@ class AddTransactionBottomSheet extends HookConsumerWidget {
                   ),
                 ),
                 context.addVerticalSpace(12),
-                if (walletsAsync.hasError)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      errorMessage(context, walletsAsync.error!),
-                      style: context.labelSmall.copyWith(
-                        color: ColorManager.errorColor,
-                      ),
-                    ),
-                  ),
                 WalletSelector(
                   wallets: wallets,
                   selectedWalletId: selectedWalletId.value,
                   onSelect: (val) => selectedWalletId.value = val,
                 ),
+                if (walletErrorText != null) ...[
+                  context.addVerticalSpace(4),
+                  Text(
+                    walletErrorText,
+                    style: context.labelSmall.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 Text(
                   context.loc.category,
@@ -299,16 +310,26 @@ class AddTransactionBottomSheet extends HookConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 CategorySelector(
-                  categories: categories,
-                  selectedCategory: selectedCategory.value,
-                  onSelect: (cat) => selectedCategory.value = cat,
+                  categories: chipsCategories,
+                  selectedCategoryId: selectedCategoryId.value,
+                  onSelect: (cat) => selectedCategoryId.value = cat,
                 ),
+                if (categoryErrorText != null) ...[
+                  context.addVerticalSpace(4),
+                  Text(
+                    categoryErrorText,
+                    style: context.labelSmall.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 32),
                 SizedBox(
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: isFormValid ? handleSave : null,
+                    key: const ValueKey('tx-save'),
+                    onPressed: isPending.value ? null : handleSave,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ColorManager.primaryBlue,
                       disabledBackgroundColor: Theme.of(context)
@@ -320,71 +341,39 @@ class AddTransactionBottomSheet extends HookConsumerWidget {
                       ),
                       elevation: 0,
                     ),
-                    child: isLoading.value
-                        ? const CircularProgressIndicator(
-                            color: ColorManager.white,
-                          )
-                        : Text(
-                            existingTransaction == null
-                                ? context.loc.saveTransaction
-                                : context.loc.editTransaction,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Opacity(
+                          opacity: isPending.value ? 0.0 : 1.0,
+                          child: Text(
+                            context.loc.saveTransaction,
                             style: context.labelLarge.copyWith(
-                              color: isFormValid
-                                  ? ColorManager.white
-                                  : ColorManager.secondaryColor,
+                              color: ColorManager.white,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                        ),
+                        if (isPending.value)
+                          const SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: ColorManager.white,
+                              strokeWidth: 2.5,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
               ],
             ).padSymmetric(20).padTop(16),
           ),
-          if (isLoading.value) const LoadingOverlay(),
+          if (isPending.value) const LoadingOverlay(),
         ],
       ),
     );
   }
-}
-
-TransactionModel _buildTransactionFromForm({
-  required TransactionModel? existingTransaction,
-  required int amountMinor,
-  required AppCurrency currency,
-  required TransactionType type,
-  required TransactionCategory category,
-  required String notesText,
-  required DateTime date,
-  required String walletId,
-}) {
-  return TransactionModel(
-    id: existingTransaction?.id,
-    amountMinor: amountMinor,
-    currency: currency,
-    type: type,
-    category: category,
-    title: notesText,
-    date: date,
-    walletId: walletId,
-  );
-}
-
-/// Initial text of the amount field: the edited transaction's exact amount,
-/// or the voice draft rounded to the input currency's decimals.
-String _initialAmountText(
-  TransactionModel? existingTransaction,
-  TransactionDraft? prefillDraft,
-  AppCurrency inputCurrency,
-) {
-  if (existingTransaction != null) {
-    return minorToPlainText(
-      existingTransaction.amountMinor,
-      existingTransaction.currency,
-    );
-  }
-  if (prefillDraft != null) {
-    return prefillDraft.amount.toStringAsFixed(inputCurrency.decimals);
-  }
-  return '';
 }

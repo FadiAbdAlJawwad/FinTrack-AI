@@ -16,7 +16,6 @@ import '../utils/localized_date_format.dart';
 import '../utils/transaction_category_extension.dart';
 import '../utils/transaction_display_title.dart';
 import '../utils/transaction_ui_extension.dart';
-import '../widgets/add_transaction_bottom_sheet.dart';
 
 class TransactionDetails extends HookConsumerWidget {
   final String transactionId;
@@ -149,42 +148,6 @@ class TransactionDetails extends HookConsumerWidget {
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ElevatedButton(
-                      onPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => AddTransactionBottomSheet(
-                            existingTransaction: transaction,
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        elevation: 0,
-                        side: const BorderSide(
-                          color: ColorManager.secondaryColor,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.edit,
-                            color: ColorManager.secondaryColor,
-                          ),
-                          context.addHorizontalSpace(8),
-                          Text(
-                            context.loc.editTransaction,
-                            style: context.labelLarge.copyWith(
-                              color: ColorManager.secondaryColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     TextButton(
                       onPressed: handleDelete,
                       child: Text(

@@ -3,31 +3,48 @@ import 'package:flutter/material.dart';
 import '../../../../core/constant/color_manager.dart';
 import '../../../../core/extension/app_sizes.dart';
 import '../../../../core/extension/text_style_extension.dart';
-import '../../domain/transaction_limits.dart';
-import '../utils/localized_date_format.dart';
 
 class TransactionMetadataRow extends StatelessWidget {
-  final DateTime selectedDate;
+  final String dateText;
+  final String? dateErrorText;
   final TextEditingController notesController;
+  final String? noteErrorText;
   final VoidCallback onDateTap;
 
   const TransactionMetadataRow({
     super.key,
-    required this.selectedDate,
+    required this.dateText,
+    this.dateErrorText,
     required this.notesController,
+    this.noteErrorText,
     required this.onDateTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final errorColor = Theme.of(context).colorScheme.error;
+
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: _InputSelector(
-            label: context.loc.date,
-            value: formatLocalizedDate(context, 'dd MMM, yyyy', selectedDate),
-            icon: Icons.calendar_today_outlined,
-            onTap: onDateTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _InputSelector(
+                label: context.loc.date,
+                value: dateText,
+                icon: Icons.calendar_today_outlined,
+                onTap: onDateTap,
+              ),
+              if (dateErrorText != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  dateErrorText!,
+                  style: context.labelSmall.copyWith(color: errorColor),
+                ),
+              ],
+            ],
           ),
         ),
         const SizedBox(width: 12),
@@ -44,12 +61,12 @@ class TransactionMetadataRow extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               TextField(
+                key: const ValueKey('tx-note'),
                 controller: notesController,
                 style: context.labelMedium.copyWith(
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
                 maxLines: 1,
-                maxLength: maxNoteLength,
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
                   counterText: '',
@@ -69,6 +86,7 @@ class TransactionMetadataRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
+                  errorText: noteErrorText,
                 ),
               ),
             ],

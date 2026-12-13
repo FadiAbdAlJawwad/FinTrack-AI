@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/constant/color_manager.dart';
 import '../../../../core/extension/app_sizes.dart';
 import '../../../../core/extension/text_style_extension.dart';
-import '../../domain/models/transaction_model.dart';
+import '../../../../domain/transactions/income_expense_validation.dart';
 
 class TransactionTypeToggle extends StatelessWidget {
-  final TransactionType selectedType;
-  final Function(TransactionType) onChanged;
+  final IncomeExpenseType? selectedType;
+  final ValueChanged<IncomeExpenseType> onChanged;
 
   const TransactionTypeToggle({
     super.key,
@@ -28,13 +28,13 @@ class TransactionTypeToggle extends StatelessWidget {
         children: [
           _ToggleItem(
             label: context.loc.expense,
-            isSelected: selectedType == TransactionType.expense,
-            onTap: () => onChanged(TransactionType.expense),
+            isSelected: selectedType == IncomeExpenseType.expense,
+            onTap: () => onChanged(IncomeExpenseType.expense),
           ),
           _ToggleItem(
             label: context.loc.income,
-            isSelected: selectedType == TransactionType.income,
-            onTap: () => onChanged(TransactionType.income),
+            isSelected: selectedType == IncomeExpenseType.income,
+            onTap: () => onChanged(IncomeExpenseType.income),
           ),
         ],
       ),
