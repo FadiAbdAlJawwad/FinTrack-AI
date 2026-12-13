@@ -55,5 +55,6 @@ String errorMessage(BuildContext context, Object error) {
       error is ExchangeRateServiceException) {
     return loc.exchangeRateServiceError;
   }
+  debugPrint('errorMessage: unmapped ${error.runtimeType}');
   return loc.unknownError;
 }
