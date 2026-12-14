@@ -109,7 +109,41 @@ final class Transfer extends Transaction {
     required this.date,
     this.note,
   }) {
-    throw UnimplementedError('B10-1');
+    if (sent.minor <= 0) {
+      throw ArgumentError.value(sent.minor, 'sent', 'must be > 0 (I-01)');
+    }
+    if (received.minor <= 0) {
+      throw ArgumentError.value(
+        received.minor,
+        'received',
+        'must be > 0 (I-01)',
+      );
+    }
+    if (fromWalletId == toWalletId) {
+      throw ArgumentError.value(
+        toWalletId,
+        'toWalletId',
+        'must differ from fromWalletId (I-04)',
+      );
+    }
+    if (sent.currency == received.currency && sent.minor != received.minor) {
+      throw ArgumentError.value(
+        received,
+        'received',
+        'must equal sent in the same currency (I-05)',
+      );
+    }
+    final f = fee;
+    if (f != null && f.minor <= 0) {
+      throw ArgumentError.value(
+        f.minor,
+        'fee',
+        'must be > 0 when present (AC-06.4)',
+      );
+    }
+    if (f != null && f.currency != sent.currency) {
+      throw ArgumentError.value(f, 'fee', 'must be in the sent currency (P-6)');
+    }
   }
 
   @override

@@ -9,6 +9,7 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - Block opened: progress reset; 05 §7 B-10 doing, B-10 and B-11 rows per MSE 33 Q3; 05 §9 OI-37 (in B-10), OI-38 (also AC-06.3).
 - MSE 32 Q-A and MSE 33 Q2 applied: 02 v1.10 AC-05.2 (drafts only), AC-05.13 (manual entry opens with Expense).
 - Plan: 9 parts `B10-1`..`B10-9` (about 55 tests).
+- B10-1 implemented: Transfer constructor guards (I-01, I-04, I-05, fee > 0 in the sent currency); 7 B10-1 contract tests pass; KR-2: one `Transfer()` case added to the B-09 `M2 #7` switch helper (compile only, owner 2026-12-14).
 
 ## Decisions made in this story
 - Owner 2026-12-14: P-1 story = B-10, branch `feat/b-10-transfers`; P-2 create only (AC-06.1, 06.2, 06.4..06.8), AC-06.9..06.11 in B-11; P-3 in B-10: S5 fix, full I-06 check in the writer (Fees category, transfer date), OI-12 transfer part (both wallets); S2 and R-fee (R-13) in B-11; P-4 Transfer is a third type in the add sheet; P-5 `Transfer` joins the sealed family, `Expense` gets an optional `transferId` (M3), a fee is created only through its transfer.
@@ -17,7 +18,7 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - Owner 2026-12-14: AC-05.13 wording "can be changed to another type" (MSE 32 text said "Income"; Transfer is now a type in the same sheet).
 
 ## Next
-- B10-1 contract: `Transfer` (P-6), `Expense.transferId`; stub `Transfer` branches in the 6 exhaustive switches (R1).
+- B10-2 contract: `validateTransfer` (P-8; AC-06.6, AC-06.7, BR-06).
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?
