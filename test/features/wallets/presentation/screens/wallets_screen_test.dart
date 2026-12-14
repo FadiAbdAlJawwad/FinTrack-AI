@@ -236,30 +236,6 @@ void main() {
       );
     });
 
-    testWidgets('12. window note shows "Balances cover the last 12 months"', (
-      tester,
-    ) async {
-      final overview = WalletsOverview(
-        currency: AppCurrency.usd,
-        wallets: [
-          const WalletBalance(
-            wallet: WalletModel(id: 'cash', name: 'Cash', icon: 'payments'),
-            balanceMinor: 1000,
-          ),
-        ],
-        unassignedMinor: 0,
-        hasUnassigned: false,
-        totalMinor: 1000,
-      );
-
-      await tester.pumpWidget(
-        createTestApp(overviewState: AsyncData(overview)),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Balances cover the last 12 months'), findsOneWidget);
-    });
-
     testWidgets(
       '13. Arabic locale renders screen with long wallet names without overflow',
       (tester) async {

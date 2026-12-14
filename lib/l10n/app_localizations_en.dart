@@ -665,4 +665,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Try again';
+
+  @override
+  String get monthJanuary => 'January';
+
+  @override
+  String get monthFebruary => 'February';
+
+  @override
+  String get monthMarch => 'March';
+
+  @override
+  String get monthApril => 'April';
+
+  @override
+  String get monthMay => 'May';
+
+  @override
+  String get monthJune => 'June';
+
+  @override
+  String get monthJuly => 'July';
+
+  @override
+  String get monthAugust => 'August';
+
+  @override
+  String get monthSeptember => 'September';
+
+  @override
+  String get monthOctober => 'October';
+
+  @override
+  String get monthNovember => 'November';
+
+  @override
+  String get monthDecember => 'December';
+
+  @override
+  String get txTypeRequired => 'Choose income or expense';
+
+  @override
+  String get amountNotPositive => 'Amount must be greater than zero';
+
+  @override
+  String get walletArchived => 'This wallet is archived';
+
+  @override
+  String get categoryWrongType => 'This category does not match the type';
+
+  @override
+  String get dateInFuture => 'Date cannot be in the future';
+
+  @override
+  String get noteTooLong => 'Note is longer than 500 characters';
+
+  @override
+  String get overdraftConfirmTitle => 'Amount exceeds balance';
+
+  @override
+  String get overdraftConfirmMessage =>
+      'This amount is more than the wallet balance. Save anyway?';
+
+  @override
+  String get overdraftConfirmAction => 'Save anyway';
 }

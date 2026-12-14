@@ -9,11 +9,14 @@ import '../../data/drift/app_database.dart';
 import '../../data/drift/categories_writer.dart';
 import '../../data/drift/database_factory.dart';
 import '../../data/drift/drift_category_store.dart';
+import '../../data/drift/drift_transaction_store.dart';
 import '../../data/drift/drift_unit_of_work.dart';
 import '../../data/drift/drift_wallet_store.dart';
+import '../../data/drift/transactions_writer.dart';
 import '../../data/drift/wallets_writer.dart';
 import '../../domain/categories/category_store.dart';
 import '../../domain/persistence/unit_of_work.dart';
+import '../../domain/transactions/transaction_store.dart';
 import '../../domain/wallets/wallet_store.dart';
 import 'clock_provider.dart';
 import 'firebase_providers.dart';
@@ -92,6 +95,19 @@ final categoryStoreProvider = FutureProvider<CategoryStore>((ref) async {
   return DriftCategoryStore(db, CategoriesWriter(db, ref.watch(clockProvider)));
 });
 
+/// P-10, ADR-0001: same lifetime as databaseProvider (per uid). Builds DriftTransactionStore with its own TransactionsWriter(db, clockProvider);
+/// no writer provider is exposed (features use the TransactionStore port only). Signed out → StateError('No signed-in user').
+final transactionStoreProvider = FutureProvider<TransactionStore>((ref) async {
+  final db = await ref.watch(databaseProvider.future);
+  if (db == null) {
+    throw StateError('No signed-in user');
+  }
+  return DriftTransactionStore(
+    db,
+    TransactionsWriter(db, ref.watch(clockProvider)),
+  );
+});
+
 final walletIdProvider = Provider<String Function()>((ref) {
   final random = Random.secure();
   const chars =
@@ -108,6 +124,21 @@ final walletIdProvider = Provider<String Function()>((ref) {
 
 /// D11, F6: id of a new custom category; same shape as walletIdProvider (20 chars, Random.secure).
 final categoryIdProvider = Provider<String Function()>((ref) {
+  final random = Random.secure();
+  const chars =
+      'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  return () {
+    return String.fromCharCodes(
+      Iterable.generate(
+        20,
+        (_) => chars.codeUnitAt(random.nextInt(chars.length)),
+      ),
+    );
+  };
+});
+
+/// P-10: id of a new income or expense; same shape as walletIdProvider (20 chars, Random.secure).
+final transactionIdProvider = Provider<String Function()>((ref) {
   final random = Random.secure();
   const chars =
       'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';

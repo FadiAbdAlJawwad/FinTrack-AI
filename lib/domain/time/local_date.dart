@@ -46,11 +46,10 @@ final class LocalDate implements Comparable<LocalDate> {
   final int day;
 
   String toIso8601String() {
-    final y = year.abs().toString().padLeft(4, '0');
+    final y = year.toString().padLeft(4, '0');
     final m = month.toString().padLeft(2, '0');
     final d = day.toString().padLeft(2, '0');
-    final sign = year < 0 ? '-' : '';
-    return '$sign$y-$m-$d';
+    return '$y-$m-$d';
   }
 
   bool isAfter(LocalDate other) => compareTo(other) > 0;

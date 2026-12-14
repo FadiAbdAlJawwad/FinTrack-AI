@@ -1,36 +1,54 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../../../core/constant/color_manager.dart';
 import '../../../../core/extension/app_sizes.dart';
 import '../../../../core/extension/text_style_extension.dart';
+import '../../../../core/l10n/category_display_name.dart';
+import '../../../../core/routing/app_routes.dart';
+import '../../../../domain/categories/category.dart';
+import '../../../../domain/transactions/income_expense_validation.dart';
+import '../../../../domain/transactions/transaction.dart';
 import '../../../currency/domain/models/app_currency.dart';
 import '../../../currency/presentation/utils/money_format.dart';
 import '../../../dashboard/presentation/state/dashboard_controller.dart';
-import '../../../transactions/domain/models/transaction_model.dart';
 import '../state/period_totals_provider.dart';
+import '../state/sheet_options_providers.dart';
 import '../state/transaction_filters_provider.dart';
+import '../state/transaction_list_state.dart';
 import '../utils/error_message.dart';
 import '../utils/localized_date_format.dart';
-import '../utils/transaction_group_label.dart';
+import '../utils/transaction_texts.dart';
 import '../widgets/date_range_bottom_sheet.dart';
-import '../widgets/transaction_list_tile.dart';
 
 class TransactionsScreen extends HookConsumerWidget {
   const TransactionsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final loc = context.loc;
     final dashboardState = ref.watch(dashboardControllerProvider);
-    final selectedFilter = ref.watch(transactionTypeFilterProvider);
+    final selectedFilter = ref.watch(transactionKindFilterProvider);
     final selectedDateRange = ref.watch(transactionDateRangeFilterProvider);
     final effectivePeriod = ref.watch(transactionEffectivePeriodProvider);
     final periodTotals = ref.watch(periodTotalsProvider).valueOrNull;
-    final filteredGroups = ref.watch(filteredTransactionsProvider);
+    final groupsAsync = ref.watch(transactionGroupsProvider);
+
+    final expenseCategories =
+        ref.watch(activeCategoriesProvider(CategoryType.expense)).valueOrNull ??
+        const [];
+    final incomeCategories =
+        ref.watch(activeCategoriesProvider(CategoryType.income)).valueOrNull ??
+        const [];
+    final categoryMap = <String, String>{
+      for (final c in expenseCategories) c.id: categoryDisplayName(loc, c),
+      for (final c in incomeCategories) c.id: categoryDisplayName(loc, c),
+    };
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.loc.transactions),
+        title: Text(loc.transactions),
         centerTitle: true,
         actions: [IconButton(onPressed: () {}, icon: const Icon(Icons.search))],
       ),
@@ -47,32 +65,32 @@ class TransactionsScreen extends HookConsumerWidget {
                   child: Row(
                     children: [
                       _FilterCard(
-                        label: context.loc.all,
+                        label: loc.all,
                         isSelected: selectedFilter == null,
                         onTap: () =>
                             ref
                                     .read(
-                                      transactionTypeFilterProvider.notifier,
+                                      transactionKindFilterProvider.notifier,
                                     )
                                     .state =
                                 null,
                       ),
                       _FilterCard(
-                        label: context.loc.income,
-                        isSelected: selectedFilter == TransactionType.income,
+                        label: loc.income,
+                        isSelected: selectedFilter == IncomeExpenseType.income,
                         onTap: () =>
                             ref
-                                .read(transactionTypeFilterProvider.notifier)
-                                .state = TransactionType
+                                .read(transactionKindFilterProvider.notifier)
+                                .state = IncomeExpenseType
                                 .income,
                       ),
                       _FilterCard(
-                        label: context.loc.expense,
-                        isSelected: selectedFilter == TransactionType.expense,
+                        label: loc.expense,
+                        isSelected: selectedFilter == IncomeExpenseType.expense,
                         onTap: () =>
                             ref
-                                .read(transactionTypeFilterProvider.notifier)
-                                .state = TransactionType
+                                .read(transactionKindFilterProvider.notifier)
+                                .state = IncomeExpenseType
                                 .expense,
                       ),
                       GestureDetector(
@@ -145,7 +163,7 @@ class TransactionsScreen extends HookConsumerWidget {
                       children: [
                         Expanded(
                           child: _SummaryColumn(
-                            label: context.loc.totalIncome.toUpperCase(),
+                            label: loc.totalIncome.toUpperCase(),
                             amountMinor: periodTotals?.incomeMinor,
                             currency: state.currency,
                             color: ColorManager.successColor,
@@ -154,7 +172,7 @@ class TransactionsScreen extends HookConsumerWidget {
                         const VerticalDivider(thickness: 1, width: 1),
                         Expanded(
                           child: _SummaryColumn(
-                            label: context.loc.totalExpense.toUpperCase(),
+                            label: loc.totalExpense.toUpperCase(),
                             amountMinor: periodTotals?.expenseMinor,
                             currency: state.currency,
                             color: ColorManager.errorColor,
@@ -165,42 +183,56 @@ class TransactionsScreen extends HookConsumerWidget {
                   ),
                 ),
                 context.addVerticalSpace(24),
-                if (filteredGroups.isEmpty)
-                  Expanded(
-                    child: Center(child: Text(context.loc.emptyTransactions)),
-                  )
-                else
-                  Expanded(
-                    child: ListView(
-                      children: filteredGroups.entries.map((group) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              group.key.label(context.loc),
-                              style: context.labelSmall.copyWith(
-                                color: ColorManager.secondaryColor,
+                Expanded(
+                  child: groupsAsync.when(
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (e, _) =>
+                        Center(child: Text(errorMessage(context, e))),
+                    data: (groups) {
+                      if (groups.isEmpty) {
+                        return Center(child: Text(loc.emptyTransactions));
+                      }
+                      return ListView(
+                        children: groups.entries.map((entry) {
+                          final group = entry.key;
+                          final transactions = entry.value;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                transactionDayGroupText(loc, group),
+                                style: context.labelSmall.copyWith(
+                                  color: ColorManager.secondaryColor,
+                                ),
                               ),
-                            ),
-                            context.addVerticalSpace(8),
-                            ListView.separated(
-                              itemCount: group.value.length,
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              separatorBuilder: (context, index) =>
-                                  context.addVerticalSpace(8),
-                              itemBuilder: (context, index) {
-                                return TransactionListTile(
-                                  transaction: group.value[index],
-                                );
-                              },
-                            ),
-                            context.addVerticalSpace(16),
-                          ],
-                        );
-                      }).toList(),
-                    ),
+                              context.addVerticalSpace(8),
+                              ListView.separated(
+                                itemCount: transactions.length,
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                separatorBuilder: (context, index) =>
+                                    context.addVerticalSpace(8),
+                                itemBuilder: (context, index) {
+                                  final tx = transactions[index];
+                                  final categoryId = switch (tx) {
+                                    Income(:final categoryId) => categoryId,
+                                    Expense(:final categoryId) => categoryId,
+                                  };
+                                  return _TransactionRow(
+                                    transaction: tx,
+                                    categoryText: categoryMap[categoryId] ?? '',
+                                  );
+                                },
+                              ),
+                              context.addVerticalSpace(16),
+                            ],
+                          );
+                        }).toList(),
+                      );
+                    },
                   ),
+                ),
                 context.addVerticalSpace(15),
               ],
             ).padSymmetric(20),
@@ -275,5 +307,59 @@ class _SummaryColumn extends StatelessWidget {
         ),
       ],
     ).padSymmetric(16);
+  }
+}
+
+class _TransactionRow extends StatelessWidget {
+  final Transaction transaction;
+  final String categoryText;
+
+  const _TransactionRow({
+    required this.transaction,
+    required this.categoryText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = context.loc;
+    final isIncome = transaction is Income;
+    return Card(
+      child: ListTile(
+        onTap: () {
+          context.pushNamed(
+            AppRoutes.transactionDetailsName,
+            pathParameters: {'id': transaction.id},
+          );
+        },
+        leading: Card(
+          color: ColorManager.primaryBlue.withValues(alpha: 0.1),
+          shape: const StadiumBorder(),
+          elevation: 0,
+          child: Padding(
+            padding: const EdgeInsets.all(12.0),
+            child: Icon(
+              isIncome ? Icons.arrow_downward : Icons.arrow_upward,
+              color: ColorManager.primaryBlue,
+            ),
+          ),
+        ),
+        title: Text(categoryText, style: context.labelMedium),
+        subtitle: Text(
+          transactionDateText(loc, transaction.date),
+          style: context.labelSmall.copyWith(
+            color: ColorManager.secondaryColor,
+          ),
+        ),
+        trailing: Text(
+          transactionAmountText(transaction),
+          textDirection: TextDirection.ltr,
+          style: context.labelMedium.copyWith(
+            color: isIncome
+                ? ColorManager.successColor
+                : ColorManager.errorColor,
+          ),
+        ),
+      ),
+    );
   }
 }

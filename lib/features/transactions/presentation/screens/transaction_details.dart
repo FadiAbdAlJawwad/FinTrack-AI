@@ -5,18 +5,14 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../../core/constant/color_manager.dart';
 import '../../../../core/extension/app_sizes.dart';
 import '../../../../core/extension/text_style_extension.dart';
+import '../../../../core/l10n/category_display_name.dart';
 import '../../../../core/services/share_service.dart';
-import '../../../wallets/domain/models/wallet_model.dart';
-import '../../../wallets/presentation/state/wallet_controller.dart';
-import '../../../wallets/presentation/utils/wallet_display_name.dart';
-import '../../domain/models/transaction_model.dart';
-import '../state/transaction_controller.dart';
+import '../../../../domain/categories/category.dart';
+import '../../../../domain/transactions/transaction.dart';
+import '../state/sheet_options_providers.dart';
+import '../state/transactions_list_provider.dart';
 import '../utils/error_message.dart';
-import '../utils/localized_date_format.dart';
-import '../utils/transaction_category_extension.dart';
-import '../utils/transaction_display_title.dart';
-import '../utils/transaction_ui_extension.dart';
-import '../widgets/add_transaction_bottom_sheet.dart';
+import '../utils/transaction_texts.dart';
 
 class TransactionDetails extends HookConsumerWidget {
   final String transactionId;
@@ -24,74 +20,11 @@ class TransactionDetails extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isLoading = useState<bool>(false);
     final isSharing = useState<bool>(false);
     final receiptKey = useMemoized(() => GlobalKey());
 
-    Future<void> shareTransactionImage(String title) async {
-      isSharing.value = true;
-      try {
-        await ShareService.shareWidgetAsImage(
-          key: receiptKey,
-          fileName: 'transaction_receipt.png',
-          pixelRatio: MediaQuery.of(context).devicePixelRatio,
-          text: '${context.loc.transactionDetails}: $title',
-        );
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(context.loc.unknownError)));
-        }
-      } finally {
-        if (context.mounted) isSharing.value = false;
-      }
-    }
-
-    Future<void> handleDelete() async {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(context.loc.deleteTransaction),
-          content: Text(context.loc.deleteConfirm),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(context.loc.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(
-                context.loc.delete,
-                style: const TextStyle(color: ColorManager.errorColor),
-              ),
-            ),
-          ],
-        ),
-      );
-
-      if (confirm == true) {
-        isLoading.value = true;
-        try {
-          await ref
-              .read(transactionControllerProvider.notifier)
-              .deleteTransaction(transactionId);
-          if (context.mounted) {
-            Navigator.pop(context);
-          }
-        } catch (e) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(errorMessage(context, e))));
-          }
-        } finally {
-          if (context.mounted) isLoading.value = false;
-        }
-      }
-    }
-
-    final transactionsAsyncValue = ref.watch(transactionControllerProvider);
-    final walletsAsyncValue = ref.watch(walletControllerProvider);
+    final loc = context.loc;
+    final transactionsAsyncValue = ref.watch(transactionsListProvider);
 
     return transactionsAsyncValue.when(
       data: (transactions) {
@@ -100,26 +33,61 @@ class TransactionDetails extends HookConsumerWidget {
             .firstOrNull;
 
         if (transaction == null) {
-          return Scaffold(
-            body: Center(child: Text(context.loc.transactionDeleted)),
-          );
+          return Scaffold(body: Center(child: Text(loc.transactionDeleted)));
         }
 
-        final walletName = walletsAsyncValue.maybeWhen(
-          data: (wallets) {
-            final wallet = wallets.firstWhere(
-              (w) => w.id == transaction.walletId,
-              orElse: () =>
-                  WalletModel(name: context.loc.unknownWallet, icon: ''),
+        final isIncome = transaction is Income;
+
+        final categoryType = isIncome
+            ? CategoryType.income
+            : CategoryType.expense;
+        final categories =
+            ref.watch(activeCategoriesProvider(categoryType)).valueOrNull ??
+            const [];
+        final categoryId = switch (transaction) {
+          Income(:final categoryId) => categoryId,
+          Expense(:final categoryId) => categoryId,
+        };
+        final category = categories
+            .where((c) => c.id == categoryId)
+            .firstOrNull;
+        final categoryText = category != null
+            ? categoryDisplayName(loc, category)
+            : '';
+
+        final walletId = switch (transaction) {
+          Income(:final walletId) => walletId,
+          Expense(:final walletId) => walletId,
+        };
+        final wallets =
+            ref.watch(activeWalletsProvider).valueOrNull ?? const [];
+        final wallet = wallets.where((w) => w.id == walletId).firstOrNull;
+        final walletText = wallet != null
+            ? wallet.name.value
+            : loc.unknownWallet;
+
+        Future<void> shareTransactionImage(String title) async {
+          isSharing.value = true;
+          try {
+            await ShareService.shareWidgetAsImage(
+              key: receiptKey,
+              fileName: 'transaction_receipt.png',
+              pixelRatio: MediaQuery.of(context).devicePixelRatio,
+              text: '${loc.transactionDetails}: $title',
             );
-            return walletDisplayName(context.loc, wallet);
-          },
-          orElse: () => context.loc.unknownWallet,
-        );
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(loc.unknownError)));
+            }
+          } finally {
+            if (context.mounted) isSharing.value = false;
+          }
+        }
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(context.loc.transactionDetails),
+            title: Text(loc.transactionDetails),
             centerTitle: true,
             actions: [
               isSharing.value
@@ -134,68 +102,11 @@ class TransactionDetails extends HookConsumerWidget {
                       ),
                     )
                   : IconButton(
-                      onPressed: () => shareTransactionImage(
-                        transactionDisplayTitle(context, transaction),
-                      ),
+                      onPressed: () => shareTransactionImage(categoryText),
                       icon: const Icon(Icons.share),
                     ),
             ],
           ),
-          bottomNavigationBar: isLoading.value
-              ? const SizedBox(
-                  height: 100,
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ElevatedButton(
-                      onPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => AddTransactionBottomSheet(
-                            existingTransaction: transaction,
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        elevation: 0,
-                        side: const BorderSide(
-                          color: ColorManager.secondaryColor,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.edit,
-                            color: ColorManager.secondaryColor,
-                          ),
-                          context.addHorizontalSpace(8),
-                          Text(
-                            context.loc.editTransaction,
-                            style: context.labelLarge.copyWith(
-                              color: ColorManager.secondaryColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: handleDelete,
-                      child: Text(
-                        context.loc.delete,
-                        style: context.labelLarge.copyWith(
-                          color: ColorManager.errorColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ).padSymmetric(20),
           body: SafeArea(
             child: SingleChildScrollView(
               child: RepaintBoundary(
@@ -213,65 +124,62 @@ class TransactionDetails extends HookConsumerWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(26.0),
                           child: Icon(
-                            transaction.categoryIcon,
+                            isIncome
+                                ? Icons.arrow_downward
+                                : Icons.arrow_upward,
                             size: 48,
                             color: ColorManager.primaryBlue,
                           ),
                         ),
                       ),
                       context.addVerticalSpace(24),
+                      Text(categoryText, style: context.headlineMedium),
                       Text(
-                        transaction.category.getLocalizedName(context),
-                        style: context.headlineMedium,
-                      ),
-                      Text(
-                        transaction.formattedAmount,
+                        transactionAmountText(transaction),
                         textDirection: TextDirection.ltr,
                         style: context.headlineMedium.copyWith(
-                          color: transaction.amountColor,
+                          color: isIncome
+                              ? ColorManager.successColor
+                              : ColorManager.errorColor,
                         ),
                       ),
                       context.addVerticalSpace(8),
                       Text(
-                        formatLocalizedDate(
-                          context,
-                          'EEEE, dd MMMM yyyy, hh:mm a',
-                          transaction.date,
-                        ),
+                        transactionDateText(loc, transaction.date),
                         style: context.bodyMedium,
                       ),
                       context.addVerticalSpace(40),
                       Card(
                         child: Column(
                           children: [
+                            _DetailRow(label: loc.status, value: loc.completed),
+                            const Divider(color: ColorManager.secondaryColor),
+                            context.addVerticalSpace(16),
                             _DetailRow(
-                              label: context.loc.status,
-                              value: context.loc.completed,
+                              label: loc.category,
+                              value: categoryText,
                             ),
                             const Divider(color: ColorManager.secondaryColor),
                             context.addVerticalSpace(16),
                             _DetailRow(
-                              label: context.loc.category,
-                              value: transaction.category
-                                  .getLocalizedName(context)
+                              label: loc.paymentMethod,
+                              value: walletText,
+                            ),
+                            const Divider(color: ColorManager.secondaryColor),
+                            context.addVerticalSpace(16),
+                            _DetailRow(
+                              label: loc.type,
+                              value: (isIncome ? loc.income : loc.expense)
                                   .toUpperCase(),
                             ),
-                            const Divider(color: ColorManager.secondaryColor),
-                            context.addVerticalSpace(16),
-                            _DetailRow(
-                              label: context.loc.paymentMethod,
-                              value: walletName,
-                            ),
-                            const Divider(color: ColorManager.secondaryColor),
-                            context.addVerticalSpace(16),
-                            _DetailRow(
-                              label: context.loc.type,
-                              value:
-                                  (transaction.type == TransactionType.income
-                                          ? context.loc.income
-                                          : context.loc.expense)
-                                      .toUpperCase(),
-                            ),
+                            if (transaction.note != null) ...[
+                              const Divider(color: ColorManager.secondaryColor),
+                              context.addVerticalSpace(16),
+                              _DetailRow(
+                                label: loc.notes,
+                                value: transaction.note!.value,
+                              ),
+                            ],
                           ],
                         ).pad(24),
                       ),

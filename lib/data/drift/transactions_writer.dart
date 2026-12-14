@@ -127,6 +127,111 @@ class TransactionsWriter {
     }
   }
 
+  /// P-10, OI-12, ADR-0010/3–5: saves one income or expense row and exactly one outbox row, inside UnitOfWork.run only.
+  /// Guards, checked before any write (ArgumentError): kind is 'income' or 'expense'; walletId, categoryId, amountMinor, currency are non-null; transferId is null.
+  /// Wallet row: missing or deleted → StateError; tx.currency != wallet.currency → ArgumentError (AC-05.7).
+  /// New id → write 'set' with _transactionToSetData (null keys absent, so no 'note' key when note is null, AC-05.11).
+  /// Existing id → 'update' with the changed fields only; unchanged → no write (NFR-04, ADR-0010/4).
+  /// When the wallet's local hasTransactions is false: set it to true locally and append the write {collection: 'wallets', docId: walletId, op: 'update', data: {hasTransactions: true}} to the same outbox row (OI-12, ADR-0010/5).
+  /// Existing row with the same id that is a transfer or a transfer fee → StateError (no kind change through this method).
+  /// Writes order: the transaction write first, then the wallet write. Keys (sorted): `transactions/<id>`, `wallets/<walletId>`, `categories/<categoryId>` (ADR-0010/3). No outbox row when there is no write.
+  Future<void> saveIncomeExpense(TransactionDto tx) async {
+    assertInUnitOfWork();
+
+    if (tx.kind != 'income' && tx.kind != 'expense') {
+      throw ArgumentError('tx.kind must be "income" or "expense"');
+    }
+    if (tx.transferId != null) {
+      throw ArgumentError('tx.transferId must be null');
+    }
+    if (tx.walletId == null) {
+      throw ArgumentError('tx.walletId must not be null');
+    }
+    if (tx.categoryId == null) {
+      throw ArgumentError('tx.categoryId must not be null');
+    }
+    if (tx.amountMinor == null) {
+      throw ArgumentError('tx.amountMinor must not be null');
+    }
+    if (tx.currency == null) {
+      throw ArgumentError('tx.currency must not be null');
+    }
+
+    final storedTx = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(tx.id))).getSingleOrNull();
+
+    if (storedTx != null &&
+        (storedTx.kind == 'transfer' || storedTx.transferId != null)) {
+      throw StateError('id belongs to a transfer row: ${tx.id}');
+    }
+
+    final wallet = await (_db.select(
+      _db.wallets,
+    )..where((w) => w.id.equals(tx.walletId!))).getSingleOrNull();
+
+    if (wallet == null || wallet.deleted) {
+      throw StateError('Wallet not found or deleted: ${tx.walletId}');
+    }
+    if (wallet.currency != tx.currency) {
+      throw ArgumentError(
+        'tx.currency (${tx.currency}) does not match wallet currency (${wallet.currency})',
+      );
+    }
+
+    final writes = <Map<String, dynamic>>[];
+
+    if (storedTx == null) {
+      await _db.into(_db.transactions).insertOnConflictUpdate(tx);
+      writes.add({
+        'collection': 'transactions',
+        'docId': tx.id,
+        'op': 'set',
+        'data': _transactionToSetData(tx),
+      });
+    } else {
+      final changed = _transactionDiff(storedTx, tx);
+      if (changed.isEmpty) {
+        return;
+      }
+      await _db.into(_db.transactions).insertOnConflictUpdate(tx);
+      writes.add({
+        'collection': 'transactions',
+        'docId': tx.id,
+        'op': 'update',
+        'data': changed,
+      });
+    }
+
+    if (!wallet.hasTransactions) {
+      await _db
+          .into(_db.wallets)
+          .insertOnConflictUpdate(wallet.copyWith(hasTransactions: true));
+      writes.add({
+        'collection': 'wallets',
+        'docId': tx.walletId!,
+        'op': 'update',
+        'data': {'hasTransactions': true},
+      });
+    }
+
+    final keysList = [
+      'transactions/${tx.id}',
+      'wallets/${tx.walletId}',
+      'categories/${tx.categoryId}',
+    ]..sort();
+
+    await _db
+        .into(_db.outbox)
+        .insert(
+          OutboxCompanion.insert(
+            writes: jsonEncode(writes),
+            keys: jsonEncode(keysList),
+            createdAt: _utcNow().millisecondsSinceEpoch,
+          ),
+        );
+  }
+
   Future<void> deleteTransfer(String transferId) async {
     assertInUnitOfWork();
 

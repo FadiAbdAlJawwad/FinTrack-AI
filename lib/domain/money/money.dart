@@ -1,13 +1,11 @@
 import 'currency_code.dart';
 
+/// Largest amount accepted at entry (AC-05.12) and in storage (OI-27). Money
+/// itself is unbounded (KR-1); arithmetic stays exact up to 2^63.
 const int maxMinorUnits = 1000000000000;
 
 final class Money {
-  const Money(this.minor, this.currency)
-    : assert(
-        minor >= -maxMinorUnits && minor <= maxMinorUnits,
-        'minor out of range',
-      );
+  const Money(this.minor, this.currency);
 
   final int minor;
   final CurrencyCode currency;

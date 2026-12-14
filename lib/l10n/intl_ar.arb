@@ -210,5 +210,53 @@
   "createCategory": "إنشاء الفئة",
   "deleteCategoryTitle": "حذف هذه الفئة؟",
   "deleteCategoryBody": "ستظهر معاملاتها تحت «أخرى» وستُحذف ميزانيتها.",
-  "retry": "حاول مرة أخرى"
+  "retry": "حاول مرة أخرى",
+  "monthJanuary": "يناير",
+  "monthFebruary": "فبراير",
+  "monthMarch": "مارس",
+  "monthApril": "أبريل",
+  "monthMay": "مايو",
+  "monthJune": "يونيو",
+  "monthJuly": "يوليو",
+  "monthAugust": "أغسطس",
+  "monthSeptember": "سبتمبر",
+  "monthOctober": "أكتوبر",
+  "monthNovember": "نوفمبر",
+  "monthDecember": "ديسمبر",
+  "txTypeRequired": "اختر دخلًا أو مصروفًا",
+  "@txTypeRequired": {
+    "description": "B-09 AC-05.2"
+  },
+  "amountNotPositive": "يجب أن يكون المبلغ أكبر من صفر",
+  "@amountNotPositive": {
+    "description": "B-09 AC-05.4"
+  },
+  "walletArchived": "هذه المحفظة مؤرشفة",
+  "@walletArchived": {
+    "description": "B-09 AC-05.3"
+  },
+  "categoryWrongType": "هذه الفئة لا تطابق النوع",
+  "@categoryWrongType": {
+    "description": "B-09 AC-05.3"
+  },
+  "dateInFuture": "لا يمكن أن يكون التاريخ في المستقبل",
+  "@dateInFuture": {
+    "description": "B-09 AC-05.5"
+  },
+  "noteTooLong": "الملاحظة أطول من 500 حرف",
+  "@noteTooLong": {
+    "description": "B-09 AC-05.11"
+  },
+  "overdraftConfirmTitle": "المبلغ يتجاوز الرصيد",
+  "@overdraftConfirmTitle": {
+    "description": "B-09 AC-05.6"
+  },
+  "overdraftConfirmMessage": "هذا المبلغ أكبر من رصيد المحفظة. هل تريد الحفظ على أي حال؟",
+  "@overdraftConfirmMessage": {
+    "description": "MSG-06"
+  },
+  "overdraftConfirmAction": "احفظ على أي حال",
+  "@overdraftConfirmAction": {
+    "description": "B-09 AC-05.6"
+  }
 }

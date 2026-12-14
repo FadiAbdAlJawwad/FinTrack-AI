@@ -14,7 +14,6 @@ import 'package:fin_track_ai/features/transactions/domain/models/transaction_mod
 import 'package:fin_track_ai/features/transactions/domain/repositories/transaction_repository.dart';
 import 'package:fin_track_ai/features/wallets/domain/models/wallet_model.dart';
 import 'package:fin_track_ai/features/wallets/domain/models/wallets_overview.dart';
-import 'package:fin_track_ai/features/wallets/domain/usecases/build_wallets_overview_usecase.dart';
 import 'package:fin_track_ai/features/wallets/presentation/screens/wallets_screen.dart';
 import 'package:fin_track_ai/features/wallets/presentation/state/wallets_overview_provider.dart';
 import 'package:fin_track_ai/l10n/app_localizations.dart';
@@ -120,20 +119,32 @@ void main() {
   testWidgets(
     'AC-03.1 #27: JOD wallet, opening 500000 minor JOD, no transactions, app currency USD, rate JOD->USD available -> tile shows formatMoney(500000, AppCurrency.jod), not the USD-converted text',
     (tester) async {
-      final overview = buildWalletsOverview(
-        wallets: const [
-          WalletModel(
-            id: 'jod_wallet',
-            name: 'JOD Wallet',
-            icon: 'payments',
-            type: WalletType.cash,
-            openingBalanceMinor: 500000,
-            openingBalanceCurrency: AppCurrency.jod,
+      final convertedUsdMinor = convertMinorUnits(
+        500000,
+        AppCurrency.jod,
+        AppCurrency.usd,
+        1.41,
+      );
+      final overview = WalletsOverview(
+        currency: AppCurrency.usd,
+        wallets: [
+          WalletBalance(
+            wallet: const WalletModel(
+              id: 'jod_wallet',
+              name: 'JOD Wallet',
+              icon: 'payments',
+              type: WalletType.cash,
+              openingBalanceMinor: 500000,
+              openingBalanceCurrency: AppCurrency.jod,
+            ),
+            balanceMinor: convertedUsdMinor,
+            walletCurrency: AppCurrency.jod,
+            walletCurrencyBalanceMinor: 500000,
           ),
         ],
-        transactions: const [],
-        target: AppCurrency.usd,
-        rateBetween: (from, to) => 1.41,
+        unassignedMinor: 0,
+        hasUnassigned: false,
+        totalMinor: convertedUsdMinor,
       );
 
       await tester.pumpWidget(
@@ -157,13 +168,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
-      final convertedUsdMinor = convertMinorUnits(
-        500000,
-        AppCurrency.jod,
-        AppCurrency.usd,
-        1.41,
-      );
 
       expect(find.text(formatMoney(500000, AppCurrency.jod)), findsOneWidget);
       expect(

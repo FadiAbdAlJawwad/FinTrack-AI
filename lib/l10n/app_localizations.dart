@@ -1357,6 +1357,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get retry;
+
+  /// No description provided for @monthJanuary.
+  ///
+  /// In en, this message translates to:
+  /// **'January'**
+  String get monthJanuary;
+
+  /// No description provided for @monthFebruary.
+  ///
+  /// In en, this message translates to:
+  /// **'February'**
+  String get monthFebruary;
+
+  /// No description provided for @monthMarch.
+  ///
+  /// In en, this message translates to:
+  /// **'March'**
+  String get monthMarch;
+
+  /// No description provided for @monthApril.
+  ///
+  /// In en, this message translates to:
+  /// **'April'**
+  String get monthApril;
+
+  /// No description provided for @monthMay.
+  ///
+  /// In en, this message translates to:
+  /// **'May'**
+  String get monthMay;
+
+  /// No description provided for @monthJune.
+  ///
+  /// In en, this message translates to:
+  /// **'June'**
+  String get monthJune;
+
+  /// No description provided for @monthJuly.
+  ///
+  /// In en, this message translates to:
+  /// **'July'**
+  String get monthJuly;
+
+  /// No description provided for @monthAugust.
+  ///
+  /// In en, this message translates to:
+  /// **'August'**
+  String get monthAugust;
+
+  /// No description provided for @monthSeptember.
+  ///
+  /// In en, this message translates to:
+  /// **'September'**
+  String get monthSeptember;
+
+  /// No description provided for @monthOctober.
+  ///
+  /// In en, this message translates to:
+  /// **'October'**
+  String get monthOctober;
+
+  /// No description provided for @monthNovember.
+  ///
+  /// In en, this message translates to:
+  /// **'November'**
+  String get monthNovember;
+
+  /// No description provided for @monthDecember.
+  ///
+  /// In en, this message translates to:
+  /// **'December'**
+  String get monthDecember;
+
+  /// B-09 AC-05.2
+  ///
+  /// In en, this message translates to:
+  /// **'Choose income or expense'**
+  String get txTypeRequired;
+
+  /// B-09 AC-05.4
+  ///
+  /// In en, this message translates to:
+  /// **'Amount must be greater than zero'**
+  String get amountNotPositive;
+
+  /// B-09 AC-05.3
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet is archived'**
+  String get walletArchived;
+
+  /// B-09 AC-05.3
+  ///
+  /// In en, this message translates to:
+  /// **'This category does not match the type'**
+  String get categoryWrongType;
+
+  /// B-09 AC-05.5
+  ///
+  /// In en, this message translates to:
+  /// **'Date cannot be in the future'**
+  String get dateInFuture;
+
+  /// B-09 AC-05.11
+  ///
+  /// In en, this message translates to:
+  /// **'Note is longer than 500 characters'**
+  String get noteTooLong;
+
+  /// B-09 AC-05.6
+  ///
+  /// In en, this message translates to:
+  /// **'Amount exceeds balance'**
+  String get overdraftConfirmTitle;
+
+  /// MSG-06
+  ///
+  /// In en, this message translates to:
+  /// **'This amount is more than the wallet balance. Save anyway?'**
+  String get overdraftConfirmMessage;
+
+  /// B-09 AC-05.6
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get overdraftConfirmAction;
 }
 
 class _AppLocalizationsDelegate

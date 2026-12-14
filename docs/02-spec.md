@@ -1,6 +1,6 @@
 # 02-spec — FinTrack-AI
 
-Status: Accepted v1.8 · 2026-12-09 · Owner: Fadi Abd AlJawwad
+Status: Accepted v1.9 · 2026-12-10 · Owner: Fadi Abd AlJawwad
 Changes in v1.1: test-immutability rule added to Conventions.
 Changes in v1.2 (from 03-domain review): account creation ACs (AC-01.6, AC-01.7); "transfer fee" wording; AC-04.3 wording; category renaming listed as Not now.
 Changes in v1.3 (from architecture review): AC-04.8 arrival order; AC-03.7 wallet appearance; AC-08.7 image budget; "outdated" measured from the last successful refresh (AC-10.4, BR-17, MSG-10); NFR-02 split into voice and receipt; network assumption.
@@ -8,6 +8,7 @@ Changes in v1.4 (final review, `claude/fintrack/06-final-review.md`): AC-01.8 si
 Changes in v1.5 (owner, 2026-11-15, S03 §22): digits, separators, and month names (BR-30..BR-32, AC-05.8..AC-05.10, NFR-10).
 Changes in v1.7 (MSE 29, B-08): AC-13.4 and AC-13.6 "shown under Other" (ADR-0013); AC-13.7 category name length.
 Changes in v1.8 (ADR-0012, B-03): BR-24 exception for reference rates; AC-14.8.
+Changes in v1.9 (MSE 31, B-09): AC-05.11 note length; AC-05.12 amount above the maximum.
 Changes in v1.6 (FinTrack project review, owner 2026-11-15): MSG-16 for unexpected failures; `,` grouping in BR-30 approved.
 Source of truth above this file: `docs/01-brief.md` (Accepted v1.2). Where they conflict, the brief wins until this spec is accepted.
 Review log: Gemini skeptical-tester review of v1, accepted/rejected items recorded in `claude/fintrack/02-spec-review-v1.md`.
@@ -108,6 +109,8 @@ As the owner, I want to record income and expenses in seconds, so that tracking 
 - **AC-05.8 (Arabic-Indic input)** Given an active ILS wallet and the Arabic UI, when the owner types the amount `١٢٥٫٥` (or `۱۲۵٫۵`) and saves, then the stored amount is 12550 minor units and it is displayed as `125.50`. `[DERIVED: BR-31]`
 - **AC-05.9 (same digits in both languages)** Given an expense of 1234.500 JOD, when the owner views it in Arabic and then in English, then both show `1,234.500` with Latin digits. `[DERIVED: BR-30]`
 - **AC-05.10 (month names)** Given an expense dated 2026-11-15, when the owner views its date in Arabic and then in English, then the Arabic UI shows the month as `نوفمبر` and the English UI as `November`, both with Latin digits. `[DERIVED: BR-32]`
+- **AC-05.11 (note length)** Given the owner enters a note, when the note after trimming is longer than 500 characters, then the note is invalid; a note that is empty after trimming is saved as no note. `[PROPOSED]`
+- **AC-05.12 (amount above the maximum)** Given an active wallet, when the owner enters an amount above 10,000,000,000.00 (ILS, USD) or 1,000,000,000.000 (JOD), that is more than 10^12 minor units, then the amount is invalid. `[PROPOSED]`
 
 ### US-06 — Transfer between wallets
 As the owner, I want to move money between my wallets, including across currencies and with fees, so that every wallet stays accurate without inflating income or expenses.

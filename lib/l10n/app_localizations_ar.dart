@@ -662,4 +662,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get retry => 'حاول مرة أخرى';
+
+  @override
+  String get monthJanuary => 'يناير';
+
+  @override
+  String get monthFebruary => 'فبراير';
+
+  @override
+  String get monthMarch => 'مارس';
+
+  @override
+  String get monthApril => 'أبريل';
+
+  @override
+  String get monthMay => 'مايو';
+
+  @override
+  String get monthJune => 'يونيو';
+
+  @override
+  String get monthJuly => 'يوليو';
+
+  @override
+  String get monthAugust => 'أغسطس';
+
+  @override
+  String get monthSeptember => 'سبتمبر';
+
+  @override
+  String get monthOctober => 'أكتوبر';
+
+  @override
+  String get monthNovember => 'نوفمبر';
+
+  @override
+  String get monthDecember => 'ديسمبر';
+
+  @override
+  String get txTypeRequired => 'اختر دخلًا أو مصروفًا';
+
+  @override
+  String get amountNotPositive => 'يجب أن يكون المبلغ أكبر من صفر';
+
+  @override
+  String get walletArchived => 'هذه المحفظة مؤرشفة';
+
+  @override
+  String get categoryWrongType => 'هذه الفئة لا تطابق النوع';
+
+  @override
+  String get dateInFuture => 'لا يمكن أن يكون التاريخ في المستقبل';
+
+  @override
+  String get noteTooLong => 'الملاحظة أطول من 500 حرف';
+
+  @override
+  String get overdraftConfirmTitle => 'المبلغ يتجاوز الرصيد';
+
+  @override
+  String get overdraftConfirmMessage =>
+      'هذا المبلغ أكبر من رصيد المحفظة. هل تريد الحفظ على أي حال؟';
+
+  @override
+  String get overdraftConfirmAction => 'احفظ على أي حال';
 }
