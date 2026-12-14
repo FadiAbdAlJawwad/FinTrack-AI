@@ -2,20 +2,22 @@
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` (to write) · Updated: 2026-12-14
+Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` · Updated: 2026-12-14
 
 ## Done
 - B-09 closed: merged as `a60e512` (PR #53, squash title correct, G-5 held); `hub` synced; branch deleted.
 - Block opened: progress reset; 05 §7 B-10 doing, B-10 and B-11 rows per MSE 33 Q3; 05 §9 OI-37 (in B-10), OI-38 (also AC-06.3).
 - MSE 32 Q-A and MSE 33 Q2 applied: 02 v1.10 AC-05.2 (drafts only), AC-05.13 (manual entry opens with Expense).
+- Plan: 9 parts `B10-1`..`B10-9` (about 55 tests).
 
 ## Decisions made in this story
 - Owner 2026-12-14: P-1 story = B-10, branch `feat/b-10-transfers`; P-2 create only (AC-06.1, 06.2, 06.4..06.8), AC-06.9..06.11 in B-11; P-3 in B-10: S5 fix, full I-06 check in the writer (Fees category, transfer date), OI-12 transfer part (both wallets); S2 and R-fee (R-13) in B-11; P-4 Transfer is a third type in the add sheet; P-5 `Transfer` joins the sealed family, `Expense` gets an optional `transferId` (M3), a fee is created only through its transfer.
 - MSE 33 (owner accepted 2026-12-14): Q1 a cross-currency transfer always needs the received amount in B-10 (no rate source before B-12; the new form does not call legacy `rateBetween`); AC-06.3 moves to the OI-38 story; Q2 OI-37 lands in B-10 because P-4 changes the type control; Q3 only the 05 §7 B-10 and B-11 rows change.
+- Owner 2026-12-14: plan approved: P-6..P-14 (`docs/work/B-10-plan.md`), including KR-1 (P-11: two B-02 tests in `synced_writers_test.dart` get wallet rows, fee id `t1-fee`, category `sys-fees`).
 - Owner 2026-12-14: AC-05.13 wording "can be changed to another type" (MSE 32 text said "Income"; Transfer is now a type in the same sheet).
 
 ## Next
-- Plan `docs/work/B-10-plan.md`: parts, AC to test map, rules check for a transfer + fee batch with `hasTransactions` on both wallets.
+- B10-1 contract: `Transfer` (P-6), `Expense.transferId`; stub `Transfer` branches in the 6 exhaustive switches (R1).
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?
