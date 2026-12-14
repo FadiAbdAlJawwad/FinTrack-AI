@@ -1,6 +1,6 @@
 # Implementation Plan — B-09 Income and expense (US-05)
 
-Backlog: 05 §7 B-09 · Covers: C-03, C-05, C-07, C-21, C-26 · ACs: AC-05.1..AC-05.12 · Carried: OI-12, OI-14 (note), OI-26, OI-27, OI-28, OI-32, OI-36 · Scope source: MSE 31 · Owner approved: P-1..P-13, R3 2026-12-10 · Status: approved
+Backlog: 05 §7 B-09 · Covers: C-03, C-05, C-07, C-21, C-26 · ACs: AC-05.1..AC-05.12 · Carried: OI-12, OI-14 (note), OI-26, OI-27, OI-28, OI-32, OI-36 · Scope source: MSE 31 · Owner approved: P-1..P-13, R3 2026-12-10 · Status: built (B09-1…B09-13c), closed 2026-12-14
 
 ## Research
 
@@ -46,27 +46,47 @@ Backlog: 05 §7 B-09 · Covers: C-03, C-05, C-07, C-21, C-26 · ACs: AC-05.1..AC
 | P-12 | Legacy edit (add sheet with `existingTransaction`) and delete (details) hidden until B-11; legacy rows in Firestore no longer listed (MSE 31 Q3)                                                                                                                                                                                                                   |
 | P-13 | OI-26: `CorruptStoredValueException` stays in `lib/data` (no domain type); the list provider surfaces it as `AsyncError`; `errorMessage` default branch shows MSG-16 and logs `runtimeType` only through `debugPrint` (no `toString()` text)                                                                                                                       |
 
-### Parts (draft; contract → implementation)
-| Part   | Layer        | Files (hand-written)                                                                                                     | Tests (est.)                                                      | Depends      | Commit subject (impl)                                         |
-|--------|--------------|--------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|--------------|---------------------------------------------------------------|
-| B09-1  | domain       | `transactions/transaction.dart`, `transactions/note.dart`                                                                | 5 (AC-05.7, AC-05.11)                                             | —            | `feat(B-09): B09-1 transaction types and note`                |
-| B09-2  | domain       | `money/amount_input.dart`, `money/parse_money.dart`, `money/money.dart`                                                  | 8 (AC-05.4, AC-05.8, AC-05.12, OI-27)                             | —            | `feat(B-09): B09-2 amount input normalizer`                   |
-| B09-3  | domain       | `transactions/income_expense_validation.dart`                                                                            | 8 (AC-05.2..AC-05.5, I-10, I-13)                                  | B09-1, B09-2 | `feat(B-09): B09-3 income and expense validation`             |
-| B09-4  | domain       | `transactions/transaction_store.dart`, `transactions/overdraft.dart`                                                     | 3 (R-11)                                                          | B09-1        | `feat(B-09): B09-4 store port and overdraft`                  |
-| B09-5  | core, l10n   | `core/format/money_text.dart`, `core/format/date_text.dart`, ARB ar/en month keys                                        | 7 (AC-05.9, AC-05.10, OI-28 `defaultLocale = 'ar'`)               | —            | `feat(B-09): B09-5 integer formatter`                         |
-| B09-6  | presentation | `formatMoney` call sites in transactions, wallets (4 files)                                                              | — (refactor)                                                      | B09-5        | `refactor(B-09): B09-6 formatter in transactions and wallets` |
-| B09-7  | presentation | `formatMoney` call sites in dashboard, analytics (3 files); delete `money_format.dart`                                   | — (refactor)                                                      | B09-6        | `refactor(B-09): B09-7 formatter in dashboard and analytics`  |
-| B09-8  | data         | `drift/transactions_writer.dart` (`saveIncomeExpense`)                                                                   | 6 (AC-05.1 write, OI-12, AC-05.11 absent note)                    | B09-1        | `feat(B-09): B09-8 income and expense writer`                 |
-| B09-9  | data         | `drift/drift_transaction_store.dart` (watch via `effectiveCategoryJoin`, `balanceOf`)                                    | 8 (AC-05.7, R-01 incl. raw transfer rows, ADR-0013, decode error) | B09-4, B09-8 | `feat(B-09): B09-9 Drift transaction store`                   |
-| B09-10 | core         | `core/providers/database_providers.dart` (store, writer providers)                                                       | 2                                                                 | B09-9        | `feat(B-09): B09-10 transaction providers`                    |
-| B09-11 | presentation | `transactions/presentation/state/record_transaction.dart`, `transactions_list_provider.dart`, `test/support/` harness    | 8 (AC-05.1, AC-05.6 logic, OI-26)                                 | B09-10       | `feat(B-09): B09-11 record and list state`                    |
-| B09-12 | presentation | `add_transaction_bottom_sheet.dart`, `category_selector.dart`, `confirm_overdraft.dart`                                  | 8 widget (AC-05.2..AC-05.6, AC-05.8, P-11 prefill)                | B09-11       | `feat(B-09): B09-12 add sheet on the new flow`                |
-| B09-13 | presentation | `transactions_screen.dart` / filters, `wallets_overview_provider.dart`, `transaction_details.dart`, `error_message.dart` | 5 (AC-05.7, P-12, P-13)                                           | B09-12       | `feat(B-09): B09-13 read switch and legacy guards`            |
+### Parts (as built; contract → implementation; 702 → 738 tests)
 
-Estimate: 13 parts, about 68 tests, 702 → about 770. Owner approves B09-1 before B09-2 only if B09-1 adds the shared harness; here the harness lands in B09-11, so B09-11 is approved before B09-12 (agent-routing).
+| Part    | Layer        | Scope                                                                    | Tests   | Commits                                                         |
+|---------|--------------|--------------------------------------------------------------------------|---------|-----------------------------------------------------------------|
+| B09-1   | domain       | `Transaction`, `Income`, `Expense`, `Note`                               | #1–#7   | `5aeb417`, `496096d`                                            |
+| B09-2   | domain       | `parseMoney` normalizer and 32 cap; `Money` unbounded (KR-1, KR-2)       | #8–#14  | `ca31247`, `0711b6a`                                            |
+| B09-3   | domain       | `validateIncomeExpense` (all field errors, P-6)                          | #15–#22 | `0aa17a9`, `db57f60`                                            |
+| B09-4   | domain       | `TransactionStore` port (incl. `create`), `checkOverdraft`, KR-3         | #23–#25 | `dcf2e04`, `3f86a8b`                                            |
+| B09-5   | core, l10n   | `formatMinor`, `formatBigMinor` (OI-4), `formatLocalDate`, ARB months    | #26–#32 | `bd8eaaf`, `ea798c0`                                            |
+| B09-6   | presentation | `formatMoney` adapter over the core formatter (B09-6 + B09-7)            | #33–#34 | `b831be4`, `85d1a8c`                                            |
+| B09-8   | data         | `TransactionsWriter.saveIncomeExpense` (OI-12)                           | #35–#40 | `da92d6b`, `07eeec8`                                            |
+| B09-9   | data         | `DriftTransactionStore` (ADR-0013 join, strict decode, R-01 SQL)         | #41–#48 | `1d1d3c9`, `1a72512`                                            |
+| B09-10  | core         | `transactionStoreProvider`, `transactionIdProvider` (no writer provider) | #49–#50 | `d488a72`, `8a7840b`                                            |
+| B09-11  | presentation | `RecordTransaction`, `transactionsListProvider`, `test/support` harness  | #51–#58 | `49d4fab`, `350861b`                                            |
+| B09-12a | presentation | ARB texts, MSG-06, field error text, P-11 prefill, option providers      | #59–#64 | `a15f78c`, `d7f3fb0`                                            |
+| B09-12b | presentation | Add sheet on `RecordTransaction`; legacy Edit and C-21 removed           | #65–#76 | `9d2c7dc`, `f99a519` (amendment + use-case deletion), `679d994` |
+| B09-13a | presentation | Details on Drift; Delete hidden (P-12); unmapped-error log (P-13)        | #77–#83 | `94c3dd8`, `2f002fe`                                            |
+| B09-13b | presentation | List on Drift: day groups, kind filter, decode error as MSG-16           | #84–#90 | `4fc2d6a`, `27a6d07`                                            |
+| B09-13c | presentation | Wallet balances from `balanceOf` (R-01, all time); window note removed   | #91–#97 | `d7398b2`, `784c493` (amendment #27), `b2e67f1`                 |
+
+15 parts (draft 13). 97 contract tests added, 61 legacy tests retired (B-01 K-01 test, add sheet 21 + 2, details 5, filters 4, wallets overview 28).
+
+### As built changes
+
+| ID   | Change from the draft plan                                                                                     |
+|------|----------------------------------------------------------------------------------------------------------------|
+| D-1  | Amount normalizer inside `parseMoney`; no `amount_input.dart` (B09-2)                                          |
+| D-2  | KR-3 moved from B09-2 to B09-4                                                                                 |
+| D-3  | B09-6 and B09-7 merged: `formatMoney` keeps its file and name, body over the core formatter (owner 2026-12-10) |
+| D-4  | OI-4 closed in B09-5 through `formatBigMinor` (owner 2026-12-10)                                               |
+| D-5  | `TransactionStore.create` added to the port (inferred from `WalletStore`; owner ran the contract unchanged)    |
+| D-6  | No public writer provider: `transactionStoreProvider` builds its own `TransactionsWriter` (ADR-0001)           |
+| D-7  | B09-12 split into 12a (texts, prefill, options) and 12b (sheet) (owner 2026-12-12)                             |
+| D-8  | `f99a519` (contract) also holds the C-21 use-case deletion staged by impl round 1; not amended                 |
+| D-9  | `openInMemory()` closes stream queries synchronously (Drift widget-test hang); C10 provider change reverted    |
+| D-10 | B09-13 split into 13a, 13b, 13c (prompt-part limits, 2026-12-13)                                               |
+| D-11 | 13a: category lookup only in the transaction's own type list (accepted deviation, ADR-0013)                    |
+| D-12 | 13b: period totals card stays legacy (P-4, OI-36); 13c: conversion to display currency stays legacy (OI-31)    |
 
 ### Commit order
-`docs(B-09): open block…` (`d92161c`) → `chore(B-09): PR-title check (OI-30)` (`44ab4da`) → `docs(B-09): plan` → B09-1 contract → B09-1 impl → … → B09-13 → manual check (ar, en) → `docs(B-09): close` → push once (G-4) → PR `feat(B-09): income and expense` (G-5, `pr-title` check).
+`docs(B-09): open block…` (`d92161c`) → `chore(B-09): PR-title check (OI-30)` (`44ab4da`) → `docs(B-09): plan` → B09-1 contract → B09-1 impl → … → B09-13c → manual check (ar, en) → `docs(B-09): close` → push once (G-4) → PR `feat(B-09): income and expense` (G-5, `pr-title` check).
 
 ### Risks and questions
 | #   | Item                                                                                                                                                                                    |

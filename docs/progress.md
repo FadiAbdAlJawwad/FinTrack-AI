@@ -2,7 +2,7 @@
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.md` · Updated: 2026-12-13
+Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.md` · Updated: 2026-12-14
 
 ## Done
 - B-08 closed: merged as `c31dfdc` (squash title "Feat/b 08 categories": 4th G-5 break, lesson 2026-11-19 extended; `main` not rewritten).
@@ -25,14 +25,17 @@ Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.
 - B09-13a implemented: TransactionDetails reads Drift through transactionsListProvider (amount in wallet currency with ISO code, month-name date, note row), Delete hidden until B-11 (P-12), errorMessage logs the runtimeType of unmapped errors (P-13); B09-13 split into 13a/13b/13c (prompt-part limits); 7 B09-13a tests pass.
 - B09-13b implemented: the transactions list reads Drift through transactionGroupsProvider (date range and type filter, day groups by LocalDate, decode error shown as MSG-16, not an empty list); legacy filteredTransactionsProvider and transactionTypeFilterProvider deleted; the period totals card stays legacy until B-13 (OI-36); 7 B09-13b tests pass.
 - B09-13c implemented: wallet balances come from TransactionStore.balanceOf (R-01, all time; recomputed on every transactions change), conversion to the display currency stays legacy until B-12/B-13 (OI-31); buildWalletsOverview takes per-wallet balances; the 12-month window note is removed (AC-10.1); 26 legacy overview tests retired; 7 B09-13c tests pass.
+- Manual check (ar, en) 2026-12-14: M1, M2, M3, M5, M6, M7, M8, M9 OK; Latin digits in both languages (BR-30). M4 Arabic-Indic input not reachable on the device (the numeric keyboard shows Latin digits only); the normalizer is covered by the B09-2 tests. M10 voice not run (owner: provisional pass). M11, M12 legacy as expected (OI-36); Firestore stays empty until push in B-15. Findings: OI-35 still open; Q-A, Q-B answered by MSE 32 (OI-37, OI-38); B-09 debt OI-39, OI-40.
+- Close: plan as built (15 parts, 702 → 738 tests); 05 §7 B-09 done; 05 §9 OI-4, OI-7, OI-26, OI-27, OI-28, OI-30 closed, OI-12, OI-14, OI-32 updated, OI-37..OI-40 added; lessons (4 entries).
 
 ## Decisions made in this story
 - Owner 2026-12-10: P-1 story = B-09; P-2 branch `feat/b-09-income-expense`; P-3 `Transfer` domain type in B-10, balance SQL covers all kinds now (transfer branch tested with raw rows).
 - Owner 2026-12-10: plan approved: P-4..P-13 (`docs/work/B-09-plan.md`); R3 amount input rejects `,` grouping (`malformed`).
 - MSE 31 (owner accepted 2026-12-10): Q1 note cap 500 code points, trim, empty → absent; Q2 no new MSG-ID, 32-character raw input cap = `malformed` (unit test only); Q3 hide legacy edit and delete until B-11, accept the vanish of legacy Firestore transactions, voice and receipt prefill save through the new path; Q4 one story, push once, OI-28 formatter is the one separable part.
+- MSE 32 (owner accepted 2026-12-14): B-09 ships as specified; Q-A default type Expense for manual entry (AC-05.13) and Q-B entry helper for an amount in another currency (AC-05.14, AC-05.15; no conversion at save) are later stories; spec text by MSE (05 OI-37, OI-38).
 
 ## Next
-- Manual check (ar, en), then docs(B-09): close.
+- Gate on a clean tree → `git push -u origin feat/b-09-income-expense` (pre-push runs the gate) → PR `feat(B-09): income and expense` (G-5); owner marks `pr-title` required after its first run; after merge `git push hub main`.
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?
