@@ -47,6 +47,7 @@ class TransactionDetails extends HookConsumerWidget {
         final categoryId = switch (transaction) {
           Income(:final categoryId) => categoryId,
           Expense(:final categoryId) => categoryId,
+          Transfer() => throw UnimplementedError('B10-9'),
         };
         final category = categories
             .where((c) => c.id == categoryId)
@@ -58,6 +59,7 @@ class TransactionDetails extends HookConsumerWidget {
         final walletId = switch (transaction) {
           Income(:final walletId) => walletId,
           Expense(:final walletId) => walletId,
+          Transfer() => throw UnimplementedError('B10-9'),
         };
         final wallets =
             ref.watch(activeWalletsProvider).valueOrNull ?? const [];

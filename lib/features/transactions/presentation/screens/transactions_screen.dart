@@ -218,6 +218,9 @@ class TransactionsScreen extends HookConsumerWidget {
                                   final categoryId = switch (tx) {
                                     Income(:final categoryId) => categoryId,
                                     Expense(:final categoryId) => categoryId,
+                                    Transfer() => throw UnimplementedError(
+                                      'B10-9',
+                                    ),
                                   };
                                   return _TransactionRow(
                                     transaction: tx,

@@ -10,6 +10,7 @@ String transactionAmountText(Transaction tx) {
   final (sign, amount) = switch (tx) {
     Income(:final amount) => ('+ ', amount),
     Expense(:final amount) => ('- ', amount),
+    Transfer() => throw UnimplementedError('B10-9'),
   };
   return '$sign${formatMinor(amount.minor, amount.currency)} ${amount.currency.isoCode}';
 }

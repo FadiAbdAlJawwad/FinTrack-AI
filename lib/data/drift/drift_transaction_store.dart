@@ -178,6 +178,8 @@ class DriftTransactionStore implements TransactionStore {
         amount = transaction.amount;
         date = transaction.date;
         note = transaction.note;
+      case Transfer():
+        throw UnimplementedError('B10-5');
     }
 
     final dto = TransactionDto(

@@ -6,11 +6,12 @@ enum OverdraftCheck { clear, needsConfirmation }
 
 /// R-11, AC-05.6: Income → clear; Expense → needsConfirmation when amount.minor > balance.minor, else clear (equal is clear).
 /// balance is the current wallet balance (R-01, may be negative). Currency mismatch between amount and balance → ArgumentError.
-/// Exhaustive switch over Transaction with no default, so Transfer (B-10) must be added here.
+/// Exhaustive switch over Transaction with no default; Transfer: B10-3 (P-9).
 OverdraftCheck checkOverdraft(Transaction transaction, Money balance) {
   final amount = switch (transaction) {
     Income(amount: final a) => a,
     Expense(amount: final a) => a,
+    Transfer() => throw UnimplementedError('B10-3'),
   };
 
   if (amount.currency != balance.currency) {
@@ -25,5 +26,6 @@ OverdraftCheck checkOverdraft(Transaction transaction, Money balance) {
       amount.minor > balance.minor
           ? OverdraftCheck.needsConfirmation
           : OverdraftCheck.clear,
+    Transfer() => throw UnimplementedError('B10-3'),
   };
 }
