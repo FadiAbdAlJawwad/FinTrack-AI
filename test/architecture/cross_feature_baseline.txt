@@ -60,7 +60,6 @@ lib/features/transactions/presentation/utils/transaction_ui_extension.dart -> li
 lib/features/wallets/domain/models/wallet_model.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/wallets/domain/models/wallets_overview.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/wallets/domain/usecases/build_wallets_overview_usecase.dart -> lib/features/currency/domain/models/app_currency.dart
-lib/features/wallets/domain/usecases/build_wallets_overview_usecase.dart -> lib/features/transactions/domain/models/transaction_model.dart
 lib/features/wallets/domain/usecases/build_wallets_overview_usecase.dart -> lib/features/transactions/domain/usecases/calculate_totals_usecase.dart
 lib/features/wallets/domain/usecases/build_wallets_overview_usecase.dart -> lib/features/transactions/domain/usecases/convert_totals_usecase.dart
 lib/features/wallets/domain/usecases/wallet_has_transactions.dart -> lib/features/transactions/domain/models/transaction_model.dart
@@ -68,10 +67,8 @@ lib/features/wallets/presentation/screens/wallets_screen.dart -> lib/features/tr
 lib/features/wallets/presentation/state/wallets_overview_provider.dart -> lib/features/currency/data/services/exchange_rate_service.dart
 lib/features/wallets/presentation/state/wallets_overview_provider.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/wallets/presentation/state/wallets_overview_provider.dart -> lib/features/currency/presentation/state/currency_controller.dart
-lib/features/wallets/presentation/state/wallets_overview_provider.dart -> lib/features/transactions/presentation/state/transaction_controller.dart
 lib/features/wallets/presentation/widgets/add_wallet_sheet.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/wallets/presentation/widgets/wallet_balance_tile.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/wallets/presentation/widgets/wallet_balance_tile.dart -> lib/features/currency/presentation/utils/money_format.dart
-lib/features/wallets/presentation/widgets/wallets_overview_view.dart -> lib/features/transactions/domain/transaction_limits.dart
 lib/features/wallets/presentation/widgets/wallets_total_card.dart -> lib/features/currency/domain/models/app_currency.dart
 lib/features/wallets/presentation/widgets/wallets_total_card.dart -> lib/features/currency/presentation/utils/money_format.dart
