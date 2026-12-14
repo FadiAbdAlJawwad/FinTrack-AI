@@ -1,41 +1,19 @@
 import '../../../currency/domain/models/app_currency.dart';
-import '../../../transactions/domain/models/transaction_model.dart';
 import '../../../transactions/domain/usecases/calculate_totals_usecase.dart';
 import '../../../transactions/domain/usecases/convert_totals_usecase.dart';
 import '../models/wallet_model.dart';
 import '../models/wallets_overview.dart';
 
-/// Builds a [WalletsOverview] from the given [wallets] and [transactions].
+/// Builds a [WalletsOverview] from [wallets] and their per-wallet balances in [balancesMinor].
 ///
-/// Rounding note: Because each wallet's totals are converted to the target
-/// currency individually, the sum of all wallet balances might differ by a few
-/// minor units from the Home screen's balance (which converts the grand total
-/// of all transactions at once) when foreign currencies are involved.
+/// Wallet balances are R-01 from TransactionStore, all time.
+/// Conversion to the display currency stays legacy until B-12/B-13 (OI-31).
 WalletsOverview buildWalletsOverview({
   required List<WalletModel> wallets,
-  required List<TransactionModel> transactions,
+  required Map<String, int> balancesMinor,
   required AppCurrency target,
   required double Function(AppCurrency from, AppCurrency to) rateBetween,
 }) {
-  final Map<String, List<TransactionModel>> transactionsByWallet = {};
-  final List<TransactionModel> unassignedTransactions = [];
-  final Set<String> validWalletIds = {};
-
-  for (final wallet in wallets) {
-    if (wallet.id != null) {
-      validWalletIds.add(wallet.id!);
-      transactionsByWallet[wallet.id!] = [];
-    }
-  }
-
-  for (final tx in transactions) {
-    if (validWalletIds.contains(tx.walletId)) {
-      transactionsByWallet[tx.walletId]!.add(tx);
-    } else {
-      unassignedTransactions.add(tx);
-    }
-  }
-
   final sortedWallets = List<WalletModel>.of(wallets);
   sortedWallets.sort((a, b) {
     if (a.isDefault && !b.isDefault) return -1;
@@ -45,59 +23,32 @@ WalletsOverview buildWalletsOverview({
     return (a.id ?? '').compareTo(b.id ?? '');
   });
 
-  int? getBalanceMinor(List<TransactionModel> txs, {WalletModel? wallet}) {
-    if (txs.isEmpty && (wallet == null || wallet.openingBalanceMinor == null)) {
-      return 0;
-    }
-
-    final calculated = calculateTotals(txs);
-
-    if (wallet != null &&
-        wallet.openingBalanceMinor != null &&
-        wallet.openingBalanceCurrency != null) {
-      final currency = wallet.openingBalanceCurrency!;
-      final current =
-          calculated[currency] ??
-          const CurrencyTotals(incomeMinor: 0, expenseMinor: 0);
-      calculated[currency] = CurrencyTotals(
-        incomeMinor: current.incomeMinor + wallet.openingBalanceMinor!,
-        expenseMinor: current.expenseMinor,
-      );
-    }
-
-    final converted = convertTotals(calculated, target, rateBetween);
-
-    if (converted.incomeMinor == null || converted.expenseMinor == null) {
-      return null;
-    }
-
-    return converted.incomeMinor! - converted.expenseMinor!;
-  }
-
   final walletBalances = <WalletBalance>[];
   int? totalMinor = 0;
   bool totalHasNull = false;
 
   for (final wallet in sortedWallets) {
-    final txs = wallet.id == null
-        ? <TransactionModel>[]
-        : transactionsByWallet[wallet.id!]!;
+    final minor = wallet.id != null
+        ? (balancesMinor[wallet.id!] ?? wallet.openingBalanceMinor ?? 0)
+        : (wallet.openingBalanceMinor ?? 0);
 
-    final balanceMinor = getBalanceMinor(txs, wallet: wallet);
+    final currency = wallet.openingBalanceCurrency;
+    final walletCurrency = currency;
+    final walletCurrencyBalanceMinor = currency == null ? null : minor;
 
-    final walletCurrency = wallet.openingBalanceCurrency;
-    int? walletCurrencyBalanceMinor;
-    if (walletCurrency != null) {
-      if (!txs.any((tx) => tx.currency != walletCurrency)) {
-        var net = wallet.openingBalanceMinor ?? 0;
-        for (final tx in txs) {
-          if (tx.type == TransactionType.income) {
-            net += tx.amountMinor;
-          } else {
-            net -= tx.amountMinor;
-          }
-        }
-        walletCurrencyBalanceMinor = net;
+    int? balanceMinor;
+    if (currency == null) {
+      balanceMinor = minor;
+    } else {
+      final totals = {
+        currency: CurrencyTotals(
+          incomeMinor: minor > 0 ? minor : 0,
+          expenseMinor: minor < 0 ? -minor : 0,
+        ),
+      };
+      final converted = convertTotals(totals, target, rateBetween);
+      if (converted.incomeMinor != null && converted.expenseMinor != null) {
+        balanceMinor = converted.incomeMinor! - converted.expenseMinor!;
       }
     }
 
@@ -117,18 +68,11 @@ WalletsOverview buildWalletsOverview({
     }
   }
 
-  final unassignedMinor = getBalanceMinor(unassignedTransactions);
-  if (unassignedMinor == null) {
-    totalHasNull = true;
-  } else if (!totalHasNull && totalMinor != null) {
-    totalMinor += unassignedMinor;
-  }
-
   return WalletsOverview(
     currency: target,
     wallets: walletBalances,
-    unassignedMinor: unassignedMinor,
-    hasUnassigned: unassignedTransactions.isNotEmpty,
+    unassignedMinor: 0,
+    hasUnassigned: false,
     totalMinor: totalHasNull ? null : totalMinor,
   );
 }

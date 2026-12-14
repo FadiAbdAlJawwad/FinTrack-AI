@@ -24,6 +24,7 @@ Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.
 - B09-12b implemented: add sheet on RecordTransaction (MSG-06 confirm, save guard, P-11 prefill on first wallet load, field errors P-6), no type preselected (AC-05.2), child widgets on domain types, categoryDisplayName moved to lib/core/l10n, legacy Edit button and C-21 use case removed; 12 B09-12b tests pass.
 - B09-13a implemented: TransactionDetails reads Drift through transactionsListProvider (amount in wallet currency with ISO code, month-name date, note row), Delete hidden until B-11 (P-12), errorMessage logs the runtimeType of unmapped errors (P-13); B09-13 split into 13a/13b/13c (prompt-part limits); 7 B09-13a tests pass.
 - B09-13b implemented: the transactions list reads Drift through transactionGroupsProvider (date range and type filter, day groups by LocalDate, decode error shown as MSG-16, not an empty list); legacy filteredTransactionsProvider and transactionTypeFilterProvider deleted; the period totals card stays legacy until B-13 (OI-36); 7 B09-13b tests pass.
+- B09-13c implemented: wallet balances come from TransactionStore.balanceOf (R-01, all time; recomputed on every transactions change), conversion to the display currency stays legacy until B-12/B-13 (OI-31); buildWalletsOverview takes per-wallet balances; the 12-month window note is removed (AC-10.1); 26 legacy overview tests retired; 7 B09-13c tests pass.
 
 ## Decisions made in this story
 - Owner 2026-12-10: P-1 story = B-09; P-2 branch `feat/b-09-income-expense`; P-3 `Transfer` domain type in B-10, balance SQL covers all kinds now (transfer branch tested with raw rows).
@@ -31,7 +32,7 @@ Story: B-09 · Branch: `feat/b-09-income-expense` · Plan: `docs/work/B-09-plan.
 - MSE 31 (owner accepted 2026-12-10): Q1 note cap 500 code points, trim, empty → absent; Q2 no new MSG-ID, 32-character raw input cap = `malformed` (unit test only); Q3 hide legacy edit and delete until B-11, accept the vanish of legacy Firestore transactions, voice and receipt prefill save through the new path; Q4 one story, push once, OI-28 formatter is the one separable part.
 
 ## Next
-- B09-13c contract: wallet balances on TransactionStore.balanceOf.
+- Manual check (ar, en), then docs(B-09): close.
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?

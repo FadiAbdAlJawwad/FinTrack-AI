@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/constant/color_manager.dart';
 import '../../../../core/extension/app_sizes.dart';
 import '../../../../core/extension/text_style_extension.dart';
-import '../../../transactions/domain/transaction_limits.dart';
 import '../../domain/models/wallets_overview.dart';
 import '../utils/wallet_display_name.dart';
 import '../utils/wallet_icon.dart';
@@ -28,13 +27,6 @@ class WalletsOverviewView extends StatelessWidget {
           WalletsTotalCard(
             totalMinor: overview.totalMinor,
             currency: overview.currency,
-          ),
-          context.addVerticalSpace(16),
-          Text(
-            context.loc.walletsBalanceWindowNote(transactionWindowMonths),
-            style: context.bodyMedium.copyWith(
-              color: ColorManager.secondaryColor,
-            ),
           ),
           context.addVerticalSpace(24),
           if (isEmpty) ...[
