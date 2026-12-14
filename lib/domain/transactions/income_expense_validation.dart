@@ -8,7 +8,17 @@ import 'transaction.dart';
 
 enum IncomeExpenseType { income, expense }
 
-enum TransactionField { type, amount, wallet, category, date, note }
+enum TransactionField {
+  type,
+  amount,
+  wallet,
+  category,
+  date,
+  note,
+  toWallet,
+  amountReceived,
+  fee,
+}
 
 enum TransactionFieldError {
   empty,
@@ -20,6 +30,7 @@ enum TransactionFieldError {
   wrongType,
   inFuture,
   tooLong,
+  sameAsSource,
 }
 
 sealed class IncomeExpenseValidation {
