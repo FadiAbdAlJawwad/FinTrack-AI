@@ -12,14 +12,16 @@ import 'effective_category.dart';
 import 'transactions_writer.dart';
 
 /// AC-05.7, ADR-0013, R-01, P-10: Drift adapter of TransactionStore.
-/// watchAll: kinds income and expense only (a transfer fee row is an Expense; kind 'transfer' rows wait for B-10), deleted rows excluded,
-/// category through effectiveCategoryJoin / effectiveCategoryId, order date desc then id desc.
-/// Decode (OI-26, OI-27) throws CorruptStoredValueException, emitted as a stream error: kind not income/expense; walletId null (an income or expense row with NULL category_id reads as Other, ADR-0013);
-/// amountMinor null or outside 1..maxMinorUnits; currency unknown; note that Note.parse does not return as ValidNote with the same text.
+/// watchAll: kinds income, expense and transfer; deleted rows excluded; category through effectiveCategoryJoin / effectiveCategoryId (income and expense only; a transfer has no category); order date desc then id desc.
+/// Income and expense decode (OI-26, OI-27) throws CorruptStoredValueException, emitted as a stream error: walletId null; amountMinor null or outside 1..maxMinorUnits; currency unknown; note that Note.parse does not return as ValidNote with the same text. An expense row with a transferId decodes as Expense(transferId: …) (M3).
+/// Transfer decode: fromWalletId or toWalletId null; amountSentMinor or amountReceivedMinor null or outside 1..maxMinorUnits; sentCurrency or receivedCurrency unknown; note as above → CorruptStoredValueException on that column.
+/// fee = the decoded non-deleted expense in the same result whose transferId is the transfer id, as its amount; none → fee null. The Transfer constructor's ArgumentError (I-04, I-05, fee currency) → CorruptStoredValueException('transactions', 'transfer', id). Fee I-06 values are not checked on read (the writer enforces them).
+/// Any other kind → CorruptStoredValueException on 'kind'.
 /// balanceOf: one SQL aggregate (customSelect with variables) over non-deleted rows: openingBalanceMinor + income − expense on walletId
 /// − amountSentMinor on fromWalletId + amountReceivedMinor on toWalletId; Money in the wallet currency.
 /// Unknown or deleted wallet → StateError; unknown wallet currency → CorruptStoredValueException.
-/// create: maps Income/Expense to TransactionDto (note null when absent, deleted false) and calls TransactionsWriter.saveIncomeExpense.
+/// create: Income/Expense → TransactionDto (note null when absent, deleted false) → TransactionsWriter.saveIncomeExpense; Expense with transferId → ArgumentError before any write.
+/// Transfer → transfer DTO (kind 'transfer', fromWalletId, toWalletId, amountSentMinor, sentCurrency, amountReceivedMinor, receivedCurrency, date, note, deleted false; walletId, categoryId, amountMinor, currency null) and, when fee != null, fee DTO (id '${id}-fee', kind 'expense', walletId fromWalletId, categoryId 'sys-fees', amountMinor and currency from fee, same date, note null, transferId id, deleted false) → TransactionsWriter.saveTransfer.
 class DriftTransactionStore implements TransactionStore {
   DriftTransactionStore(this._db, this._writer);
 
