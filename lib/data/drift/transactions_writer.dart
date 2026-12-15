@@ -11,6 +11,14 @@ class TransactionsWriter {
   final AppDatabase _db;
   final DateTime Function() _utcNow;
 
+  /// B-10 P-3, P-7, OI-12, I-04..I-08, ADR-0010/3–5: creates one transfer row and its optional fee row with exactly one outbox row, inside UnitOfWork.run only.
+  /// Transfer guards, before any read or write (ArgumentError): kind is 'transfer'; fromWalletId, toWalletId, amountSentMinor, sentCurrency, amountReceivedMinor, receivedCurrency are non-null; fromWalletId != toWalletId (I-04); sentCurrency == receivedCurrency requires amountReceivedMinor == amountSentMinor (I-05).
+  /// Fee guards, before any read or write (ArgumentError): kind is 'expense'; id == '${transfer.id}-fee' (P-7, I-07); transferId == transfer.id; walletId == fromWalletId, categoryId == 'sys-fees', date == transfer.date (I-06); amountMinor is non-null; currency == sentCurrency (P-6).
+  /// Stored rows (StateError): a row with id transfer.id whose kind is not 'transfer' (S5); a row with id fee.id whose transferId != transfer.id; a stored fee of this transfer with an id other than fee.id (I-07).
+  /// Wallets (read before any write): from or to missing or deleted → StateError; sentCurrency != from wallet currency or receivedCurrency != to wallet currency → ArgumentError (I-05).
+  /// Writes order: transfer, fee, from wallet, to wallet. For each of the two wallets whose local hasTransactions is false: set it to true locally and append {collection: 'wallets', docId: walletId, op: 'update', data: {hasTransactions: true}} to the same outbox row (OI-12, ADR-0010/5).
+  /// Keys (sorted, unchanged): `transactions/<transfer.id>`, `transactions/<fee.id>`, `wallets/<from>`, `wallets/<to>`, categories/sys-fees. No outbox row when there is no write.
+  /// Any failure rolls back every row, wallet flag and outbox row (I-08, AC-06.5, ADR-0002). Changing a stored transfer (S2) and removing a fee (R-fee) stay as they are: B-11.
   Future<void> saveTransfer(
     TransactionDto transfer,
     TransactionDto? fee,
