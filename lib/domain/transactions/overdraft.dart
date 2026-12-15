@@ -13,7 +13,7 @@ OverdraftCheck checkOverdraft(Transaction transaction, Money balance) {
   final amount = switch (transaction) {
     Income(amount: final a) => a,
     Expense(amount: final a) => a,
-    Transfer() => throw UnimplementedError('B10-3'),
+    Transfer(sent: final s, fee: final f) => f == null ? s : s.plus(f),
   };
 
   if (amount.currency != balance.currency) {
@@ -28,6 +28,9 @@ OverdraftCheck checkOverdraft(Transaction transaction, Money balance) {
       amount.minor > balance.minor
           ? OverdraftCheck.needsConfirmation
           : OverdraftCheck.clear,
-    Transfer() => throw UnimplementedError('B10-3'),
+    Transfer() =>
+      amount.minor > balance.minor
+          ? OverdraftCheck.needsConfirmation
+          : OverdraftCheck.clear,
   };
 }
