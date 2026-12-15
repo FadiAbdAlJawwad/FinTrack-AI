@@ -12,6 +12,7 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - B10-1 implemented: Transfer constructor guards (I-01, I-04, I-05, fee > 0 in the sent currency); 7 B10-1 contract tests pass; KR-2: one `Transfer()` case added to the B-09 `M2 #7` switch helper (compile only, owner 2026-12-14).
 - B10-2 implemented: validateTransfer returns all field errors at once (P-8): same wallet → sameAsSource (AC-06.6), cross-currency received required (AC-06.7), fee blank or 0 → none (AC-06.4); 9 B10-2 contract tests pass.
 - B10-3 implemented: checkOverdraft for Transfer uses sent + fee against the source balance (P-9, AC-06.8, R-11); received is not read; 3 B10-3 contract tests pass.
+- B10-4 implemented: saveTransfer checks transfer, fee (P-7, I-06), stored rows (S5, I-07) and both wallets (I-05) before any write, and sets hasTransactions on both wallets in the same outbox row (OI-12); AC-06.5 rollback test passes; KR-1 extended to 5 B-02 tests (owner 2026-12-14).
 
 ## Decisions made in this story
 - Owner 2026-12-14: P-1 story = B-10, branch `feat/b-10-transfers`; P-2 create only (AC-06.1, 06.2, 06.4..06.8), AC-06.9..06.11 in B-11; P-3 in B-10: S5 fix, full I-06 check in the writer (Fees category, transfer date), OI-12 transfer part (both wallets); S2 and R-fee (R-13) in B-11; P-4 Transfer is a third type in the add sheet; P-5 `Transfer` joins the sealed family, `Expense` gets an optional `transferId` (M3), a fee is created only through its transfer.
@@ -20,7 +21,7 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - Owner 2026-12-14: AC-05.13 wording "can be changed to another type" (MSE 32 text said "Income"; Transfer is now a type in the same sheet).
 
 ## Next
-- B10-4 contract: saveTransfer in the Drift writer (P-7, P-10, P-11 KR-1; I-05, I-06, OI-12, AC-06.5).
+- B10-5 contract: DriftTransactionStore create(Transfer) and watchAll decode for transfers and fees (P-6, P-7).
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?

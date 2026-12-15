@@ -5,6 +5,9 @@ import 'package:drift/drift.dart';
 import 'app_database.dart';
 import 'drift_unit_of_work.dart';
 
+/// System category id for transfer fees (lib/domain/categories/default_categories.dart).
+const _sysFeesCategoryId = 'sys-fees';
+
 class TransactionsWriter {
   TransactionsWriter(this._db, this._utcNow);
 
@@ -28,10 +31,30 @@ class TransactionsWriter {
     if (transfer.kind != 'transfer') {
       throw ArgumentError('transfer.kind must be "transfer"');
     }
+    if (transfer.fromWalletId == null ||
+        transfer.toWalletId == null ||
+        transfer.amountSentMinor == null ||
+        transfer.sentCurrency == null ||
+        transfer.amountReceivedMinor == null ||
+        transfer.receivedCurrency == null) {
+      throw ArgumentError('transfer fields must not be null');
+    }
+    if (transfer.fromWalletId == transfer.toWalletId) {
+      throw ArgumentError('fromWalletId and toWalletId must be different');
+    }
+    if (transfer.sentCurrency == transfer.receivedCurrency &&
+        transfer.amountReceivedMinor != transfer.amountSentMinor) {
+      throw ArgumentError(
+        'Same-currency transfer must have equal sent and received amounts',
+      );
+    }
 
     if (fee != null) {
       if (fee.kind != 'expense') {
         throw ArgumentError('fee.kind must be "expense"');
+      }
+      if (fee.id != '${transfer.id}-fee') {
+        throw ArgumentError('fee.id must be "${transfer.id}-fee"');
       }
       if (fee.transferId != transfer.id) {
         throw ArgumentError('fee.transferId must match transfer.id');
@@ -39,14 +62,38 @@ class TransactionsWriter {
       if (fee.walletId != transfer.fromWalletId) {
         throw ArgumentError('fee.walletId must match transfer.fromWalletId');
       }
-      if (fee.categoryId == null) {
-        throw ArgumentError('fee.categoryId must not be null');
+      if (fee.categoryId != _sysFeesCategoryId) {
+        throw ArgumentError('fee.categoryId must be "$_sysFeesCategoryId"');
+      }
+      if (fee.date != transfer.date) {
+        throw ArgumentError('fee.date must match transfer.date');
+      }
+      if (fee.amountMinor == null) {
+        throw ArgumentError('fee.amountMinor must not be null');
+      }
+      if (fee.currency != transfer.sentCurrency) {
+        throw ArgumentError('fee.currency must match transfer.sentCurrency');
       }
     }
 
     final existingTransfer = await (_db.select(
       _db.transactions,
     )..where((t) => t.id.equals(transfer.id))).getSingleOrNull();
+
+    if (existingTransfer != null && existingTransfer.kind != 'transfer') {
+      throw StateError('id belongs to a non-transfer row: ${transfer.id}');
+    }
+
+    if (fee != null) {
+      final existingFeeById = await (_db.select(
+        _db.transactions,
+      )..where((t) => t.id.equals(fee.id))).getSingleOrNull();
+
+      if (existingFeeById != null &&
+          existingFeeById.transferId != transfer.id) {
+        throw StateError('fee id belongs to another transaction: ${fee.id}');
+      }
+    }
 
     final existingFee =
         await (_db.select(_db.transactions)..where(
@@ -56,8 +103,44 @@ class TransactionsWriter {
             ))
             .getSingleOrNull();
 
+    if (existingFee != null && fee != null && existingFee.id != fee.id) {
+      throw StateError('stored fee id does not match fee.id');
+    }
+
     if (existingFee != null && fee == null) {
       throw UnsupportedError('Fee removal is not supported');
+    }
+
+    final fromWallet = await (_db.select(
+      _db.wallets,
+    )..where((w) => w.id.equals(transfer.fromWalletId!))).getSingleOrNull();
+
+    if (fromWallet == null || fromWallet.deleted) {
+      throw StateError(
+        'From wallet not found or deleted: ${transfer.fromWalletId}',
+      );
+    }
+
+    final toWallet = await (_db.select(
+      _db.wallets,
+    )..where((w) => w.id.equals(transfer.toWalletId!))).getSingleOrNull();
+
+    if (toWallet == null || toWallet.deleted) {
+      throw StateError(
+        'To wallet not found or deleted: ${transfer.toWalletId}',
+      );
+    }
+
+    if (fromWallet.currency != transfer.sentCurrency) {
+      throw ArgumentError(
+        'transfer.sentCurrency (${transfer.sentCurrency}) does not match fromWallet currency (${fromWallet.currency})',
+      );
+    }
+
+    if (toWallet.currency != transfer.receivedCurrency) {
+      throw ArgumentError(
+        'transfer.receivedCurrency (${transfer.receivedCurrency}) does not match toWallet currency (${toWallet.currency})',
+      );
     }
 
     final writes = <Map<String, dynamic>>[];
@@ -84,12 +167,8 @@ class TransactionsWriter {
       }
     }
     keySet.add('transactions/${transfer.id}');
-    if (transfer.fromWalletId != null) {
-      keySet.add('wallets/${transfer.fromWalletId}');
-    }
-    if (transfer.toWalletId != null) {
-      keySet.add('wallets/${transfer.toWalletId}');
-    }
+    keySet.add('wallets/${transfer.fromWalletId!}');
+    keySet.add('wallets/${transfer.toWalletId!}');
 
     if (fee != null) {
       if (existingFee == null) {
@@ -113,12 +192,32 @@ class TransactionsWriter {
         }
       }
       keySet.add('transactions/${fee.id}');
-      if (fee.walletId != null) {
-        keySet.add('wallets/${fee.walletId}');
-      }
-      if (fee.categoryId != null) {
-        keySet.add('categories/${fee.categoryId}');
-      }
+      keySet.add('wallets/${fee.walletId!}');
+      keySet.add('categories/${fee.categoryId!}');
+    }
+
+    if (!fromWallet.hasTransactions) {
+      await _db
+          .into(_db.wallets)
+          .insertOnConflictUpdate(fromWallet.copyWith(hasTransactions: true));
+      writes.add({
+        'collection': 'wallets',
+        'docId': fromWallet.id,
+        'op': 'update',
+        'data': {'hasTransactions': true},
+      });
+    }
+
+    if (!toWallet.hasTransactions) {
+      await _db
+          .into(_db.wallets)
+          .insertOnConflictUpdate(toWallet.copyWith(hasTransactions: true));
+      writes.add({
+        'collection': 'wallets',
+        'docId': toWallet.id,
+        'op': 'update',
+        'data': {'hasTransactions': true},
+      });
     }
 
     if (writes.isNotEmpty) {
