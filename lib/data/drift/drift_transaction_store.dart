@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 
 import '../../domain/money/currency_code.dart';
 import '../../domain/money/money.dart';
-import '../../domain/time/local_date.dart';
 import '../../domain/transactions/note.dart';
 import '../../domain/transactions/transaction.dart';
 import '../../domain/transactions/transaction_store.dart';
@@ -10,6 +9,9 @@ import 'app_database.dart';
 import 'corrupt_stored_value_exception.dart';
 import 'effective_category.dart';
 import 'transactions_writer.dart';
+
+/// System category id for transfer fees (lib/domain/categories/default_categories.dart).
+const _sysFeesCategoryId = 'sys-fees';
 
 /// AC-05.7, ADR-0013, R-01, P-10: Drift adapter of TransactionStore.
 /// watchAll: kinds income, expense and transfer; deleted rows excluded; category through effectiveCategoryJoin / effectiveCategoryId (income and expense only; a transfer has no category); order date desc then id desc.
@@ -33,26 +35,51 @@ class DriftTransactionStore implements TransactionStore {
     final query =
         _db.select(_db.transactions).join([effectiveCategoryJoin(_db)])
           ..addColumns([effectiveCategoryId(_db)])
-          ..where(
-            _db.transactions.deleted.equals(false) &
-                _db.transactions.kind.equals('transfer').not(),
-          )
+          ..where(_db.transactions.deleted.equals(false))
           ..orderBy([
             OrderingTerm.desc(_db.transactions.date),
             OrderingTerm.desc(_db.transactions.id),
           ]);
 
-    return query.watch().map((rows) => rows.map(_toDomain).toList());
+    return query.watch().map(_decodeRows);
   }
 
-  Transaction _toDomain(TypedResult row) {
-    final t = row.readTable(_db.transactions);
-    final categoryId = row.read(effectiveCategoryId(_db));
+  List<Transaction> _decodeRows(List<TypedResult> rows) {
+    final results = List<Transaction?>.filled(rows.length, null);
+    final feesByTransferId = <String, Money>{};
 
-    if (t.kind != 'income' && t.kind != 'expense') {
-      throw CorruptStoredValueException('transactions', 'kind', t.kind);
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      final t = row.readTable(_db.transactions);
+
+      if (t.kind != 'income' && t.kind != 'expense' && t.kind != 'transfer') {
+        throw CorruptStoredValueException('transactions', 'kind', t.kind);
+      }
+
+      if (t.kind == 'income' || t.kind == 'expense') {
+        final categoryId = row.read(effectiveCategoryId(_db));
+        final tx = _decodeIncomeOrExpense(t, categoryId);
+        results[i] = tx;
+
+        if (tx is Expense && tx.transferId != null) {
+          feesByTransferId[tx.transferId!] = tx.amount;
+        }
+      }
     }
 
+    for (var i = 0; i < rows.length; i++) {
+      if (results[i] != null) continue;
+
+      final row = rows[i];
+      final t = row.readTable(_db.transactions);
+      final fee = feesByTransferId[t.id];
+      results[i] = _decodeTransfer(t, fee);
+    }
+
+    return results.cast<Transaction>();
+  }
+
+  Transaction _decodeIncomeOrExpense(TransactionDto t, String? categoryId) {
     if (t.walletId == null) {
       throw const CorruptStoredValueException(
         'transactions',
@@ -119,7 +146,102 @@ class DriftTransactionStore implements TransactionStore {
         amount: money,
         date: t.date,
         note: note,
+        transferId: t.transferId,
       );
+    }
+  }
+
+  Transfer _decodeTransfer(TransactionDto t, Money? fee) {
+    final fromWalletId = t.fromWalletId;
+    if (fromWalletId == null) {
+      throw const CorruptStoredValueException(
+        'transactions',
+        'from_wallet_id',
+        'null',
+      );
+    }
+
+    final toWalletId = t.toWalletId;
+    if (toWalletId == null) {
+      throw const CorruptStoredValueException(
+        'transactions',
+        'to_wallet_id',
+        'null',
+      );
+    }
+
+    final amountSentMinor = t.amountSentMinor;
+    if (amountSentMinor == null ||
+        amountSentMinor < 1 ||
+        amountSentMinor > maxMinorUnits) {
+      throw CorruptStoredValueException(
+        'transactions',
+        'amount_sent_minor',
+        amountSentMinor?.toString() ?? 'null',
+      );
+    }
+
+    final amountReceivedMinor = t.amountReceivedMinor;
+    if (amountReceivedMinor == null ||
+        amountReceivedMinor < 1 ||
+        amountReceivedMinor > maxMinorUnits) {
+      throw CorruptStoredValueException(
+        'transactions',
+        'amount_received_minor',
+        amountReceivedMinor?.toString() ?? 'null',
+      );
+    }
+
+    final rawSentCurrency = t.sentCurrency;
+    final sentCurrency = rawSentCurrency != null
+        ? CurrencyCode.fromIso(rawSentCurrency)
+        : null;
+    if (sentCurrency == null) {
+      throw CorruptStoredValueException(
+        'transactions',
+        'sent_currency',
+        rawSentCurrency ?? 'null',
+      );
+    }
+
+    final rawReceivedCurrency = t.receivedCurrency;
+    final receivedCurrency = rawReceivedCurrency != null
+        ? CurrencyCode.fromIso(rawReceivedCurrency)
+        : null;
+    if (receivedCurrency == null) {
+      throw CorruptStoredValueException(
+        'transactions',
+        'received_currency',
+        rawReceivedCurrency ?? 'null',
+      );
+    }
+
+    final rawNote = t.note;
+    Note? note;
+    if (rawNote != null) {
+      final noteResult = Note.parse(rawNote);
+      if (noteResult is! ValidNote || noteResult.value.value != rawNote) {
+        throw CorruptStoredValueException('transactions', 'note', rawNote);
+      }
+      note = noteResult.value;
+    }
+
+    final sent = Money(amountSentMinor, sentCurrency);
+    final received = Money(amountReceivedMinor, receivedCurrency);
+
+    try {
+      return Transfer(
+        id: t.id,
+        fromWalletId: fromWalletId,
+        toWalletId: toWalletId,
+        sent: sent,
+        received: received,
+        fee: fee,
+        date: t.date,
+        note: note,
+      );
+    } on ArgumentError {
+      throw CorruptStoredValueException('transactions', 'transfer', t.id);
     }
   }
 
@@ -158,44 +280,72 @@ class DriftTransactionStore implements TransactionStore {
 
   @override
   Future<void> create(Transaction transaction) async {
-    final String kind;
-    final String walletId;
-    final String categoryId;
-    final Money amount;
-    final LocalDate date;
-    final Note? note;
-
     switch (transaction) {
       case Income():
-        kind = 'income';
-        walletId = transaction.walletId;
-        categoryId = transaction.categoryId;
-        amount = transaction.amount;
-        date = transaction.date;
-        note = transaction.note;
+        final dto = TransactionDto(
+          id: transaction.id,
+          kind: 'income',
+          date: transaction.date,
+          note: transaction.note?.value,
+          walletId: transaction.walletId,
+          categoryId: transaction.categoryId,
+          amountMinor: transaction.amount.minor,
+          currency: transaction.amount.currency.isoCode,
+          deleted: false,
+        );
+        await _writer.saveIncomeExpense(dto);
+
       case Expense():
-        kind = 'expense';
-        walletId = transaction.walletId;
-        categoryId = transaction.categoryId;
-        amount = transaction.amount;
-        date = transaction.date;
-        note = transaction.note;
+        if (transaction.transferId != null) {
+          throw ArgumentError(
+            'Expense with transferId cannot be created directly',
+          );
+        }
+        final dto = TransactionDto(
+          id: transaction.id,
+          kind: 'expense',
+          date: transaction.date,
+          note: transaction.note?.value,
+          walletId: transaction.walletId,
+          categoryId: transaction.categoryId,
+          amountMinor: transaction.amount.minor,
+          currency: transaction.amount.currency.isoCode,
+          deleted: false,
+        );
+        await _writer.saveIncomeExpense(dto);
+
       case Transfer():
-        throw UnimplementedError('B10-5');
+        final transferDto = TransactionDto(
+          id: transaction.id,
+          kind: 'transfer',
+          date: transaction.date,
+          note: transaction.note?.value,
+          fromWalletId: transaction.fromWalletId,
+          toWalletId: transaction.toWalletId,
+          amountSentMinor: transaction.sent.minor,
+          sentCurrency: transaction.sent.currency.isoCode,
+          amountReceivedMinor: transaction.received.minor,
+          receivedCurrency: transaction.received.currency.isoCode,
+          deleted: false,
+        );
+
+        final fee = transaction.fee;
+        final feeDto = fee != null
+            ? TransactionDto(
+                id: '${transaction.id}-fee',
+                kind: 'expense',
+                date: transaction.date,
+                note: null,
+                walletId: transaction.fromWalletId,
+                categoryId: _sysFeesCategoryId,
+                amountMinor: fee.minor,
+                currency: fee.currency.isoCode,
+                transferId: transaction.id,
+                deleted: false,
+              )
+            : null;
+
+        await _writer.saveTransfer(transferDto, feeDto);
     }
-
-    final dto = TransactionDto(
-      id: transaction.id,
-      kind: kind,
-      date: date,
-      note: note?.value,
-      walletId: walletId,
-      categoryId: categoryId,
-      amountMinor: amount.minor,
-      currency: amount.currency.isoCode,
-      deleted: false,
-    );
-
-    await _writer.saveIncomeExpense(dto);
   }
 }
