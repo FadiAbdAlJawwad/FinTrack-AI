@@ -5,20 +5,18 @@ import '../../../../core/providers/database_providers.dart';
 import '../../../../domain/persistence/unit_of_work.dart';
 import '../../../../domain/time/clock.dart';
 import '../../../../domain/time/local_date.dart';
+import '../../../../domain/transactions/overdraft.dart';
 import '../../../../domain/transactions/transaction_store.dart';
+import '../../../../domain/transactions/transfer_validation.dart';
 import '../../../../domain/wallets/wallet.dart';
 import 'record_transaction.dart';
 
 final class RecordTransfer {
   RecordTransfer(this._uow, this._store, this._clock, this._newId);
 
-  // ignore: unused_field
   final UnitOfWork _uow;
-  // ignore: unused_field
   final TransactionStore _store;
-  // ignore: unused_field
   final Clock _clock;
-  // ignore: unused_field
   final String Function() _newId;
 
   /// AC-06.1, AC-06.2, AC-06.4, AC-06.8, P-8, P-9, R-11: one UnitOfWork.run. validateTransfer(id: _newId(), today: _clock.localToday(), ...) →
@@ -35,7 +33,33 @@ final class RecordTransfer {
     String noteText = '',
     bool overdraftConfirmed = false,
   }) {
-    throw UnimplementedError('B10-6');
+    return _uow.run(() async {
+      final validation = validateTransfer(
+        id: _newId(),
+        from: from,
+        to: to,
+        amountText: amountText,
+        receivedText: receivedText,
+        feeText: feeText,
+        date: date,
+        noteText: noteText,
+        today: _clock.localToday(),
+      );
+      switch (validation) {
+        case InvalidTransfer(:final errors):
+          return RecordRejected(errors);
+        case ValidTransfer(:final value):
+          if (!overdraftConfirmed) {
+            final balance = await _store.balanceOf(value.fromWalletId);
+            if (checkOverdraft(value, balance) ==
+                OverdraftCheck.needsConfirmation) {
+              return const RecordNeedsConfirmation();
+            }
+          }
+          await _store.create(value);
+          return RecordSaved(value.id);
+      }
+    });
   }
 }
 
