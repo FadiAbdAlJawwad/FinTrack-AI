@@ -65,3 +65,6 @@ config/*.local.json
 
 # Scratch files
 test_splash.dart
+
+# Claude Code local permissions (implementation sessions; agent-routing Tool check)
+.claude/settings.local.json
