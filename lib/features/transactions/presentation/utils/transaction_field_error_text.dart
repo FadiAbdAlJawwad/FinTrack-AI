@@ -19,5 +19,5 @@ String transactionFieldErrorText(
   TransactionFieldError.wrongType => loc.categoryWrongType,
   TransactionFieldError.inFuture => loc.dateInFuture,
   TransactionFieldError.tooLong => loc.noteTooLong,
-  TransactionFieldError.sameAsSource => throw UnimplementedError('B10-7'),
+  TransactionFieldError.sameAsSource => loc.transferSameWallet,
 };
