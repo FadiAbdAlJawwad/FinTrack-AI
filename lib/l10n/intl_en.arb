@@ -286,5 +286,33 @@
   "overdraftConfirmAction": "Save anyway",
   "@overdraftConfirmAction": {
     "description": "B-09 AC-05.6"
+  },
+  "transferType": "Transfer",
+  "@transferType": {
+    "description": "B-10 P-4"
+  },
+  "transferFromWallet": "FROM WALLET",
+  "@transferFromWallet": {
+    "description": "B-10 AC-06.1"
+  },
+  "transferToWallet": "TO WALLET",
+  "@transferToWallet": {
+    "description": "B-10 AC-06.1"
+  },
+  "transferAmountSent": "AMOUNT SENT",
+  "@transferAmountSent": {
+    "description": "B-10 AC-06.2"
+  },
+  "transferAmountReceived": "AMOUNT RECEIVED",
+  "@transferAmountReceived": {
+    "description": "B-10 AC-06.2"
+  },
+  "transferFee": "FEE (OPTIONAL)",
+  "@transferFee": {
+    "description": "B-10 AC-06.4"
+  },
+  "transferSameWallet": "Choose a wallet other than the source",
+  "@transferSameWallet": {
+    "description": "B-10 AC-06.6"
   }
 }

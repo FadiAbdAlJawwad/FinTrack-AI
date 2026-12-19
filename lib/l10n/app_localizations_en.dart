@@ -729,4 +729,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get overdraftConfirmAction => 'Save anyway';
+
+  @override
+  String get transferType => 'Transfer';
+
+  @override
+  String get transferFromWallet => 'FROM WALLET';
+
+  @override
+  String get transferToWallet => 'TO WALLET';
+
+  @override
+  String get transferAmountSent => 'AMOUNT SENT';
+
+  @override
+  String get transferAmountReceived => 'AMOUNT RECEIVED';
+
+  @override
+  String get transferFee => 'FEE (OPTIONAL)';
+
+  @override
+  String get transferSameWallet => 'Choose a wallet other than the source';
 }

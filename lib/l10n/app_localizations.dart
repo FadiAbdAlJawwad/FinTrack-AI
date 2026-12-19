@@ -1483,6 +1483,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save anyway'**
   String get overdraftConfirmAction;
+
+  /// B-10 P-4
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get transferType;
+
+  /// B-10 AC-06.1
+  ///
+  /// In en, this message translates to:
+  /// **'FROM WALLET'**
+  String get transferFromWallet;
+
+  /// B-10 AC-06.1
+  ///
+  /// In en, this message translates to:
+  /// **'TO WALLET'**
+  String get transferToWallet;
+
+  /// B-10 AC-06.2
+  ///
+  /// In en, this message translates to:
+  /// **'AMOUNT SENT'**
+  String get transferAmountSent;
+
+  /// B-10 AC-06.2
+  ///
+  /// In en, this message translates to:
+  /// **'AMOUNT RECEIVED'**
+  String get transferAmountReceived;
+
+  /// B-10 AC-06.4
+  ///
+  /// In en, this message translates to:
+  /// **'FEE (OPTIONAL)'**
+  String get transferFee;
+
+  /// B-10 AC-06.6
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a wallet other than the source'**
+  String get transferSameWallet;
 }
 
 class _AppLocalizationsDelegate

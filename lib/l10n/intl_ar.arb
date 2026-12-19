@@ -258,5 +258,33 @@
   "overdraftConfirmAction": "احفظ على أي حال",
   "@overdraftConfirmAction": {
     "description": "B-09 AC-05.6"
+  },
+  "transferType": "تحويل",
+  "@transferType": {
+    "description": "B-10 P-4"
+  },
+  "transferFromWallet": "من المحفظة",
+  "@transferFromWallet": {
+    "description": "B-10 AC-06.1"
+  },
+  "transferToWallet": "إلى المحفظة",
+  "@transferToWallet": {
+    "description": "B-10 AC-06.1"
+  },
+  "transferAmountSent": "المبلغ المرسل",
+  "@transferAmountSent": {
+    "description": "B-10 AC-06.2"
+  },
+  "transferAmountReceived": "المبلغ المستلم",
+  "@transferAmountReceived": {
+    "description": "B-10 AC-06.2"
+  },
+  "transferFee": "الرسوم (اختياري)",
+  "@transferFee": {
+    "description": "B-10 AC-06.4"
+  },
+  "transferSameWallet": "اختر محفظة غير محفظة المصدر",
+  "@transferSameWallet": {
+    "description": "B-10 AC-06.6"
   }
 }
