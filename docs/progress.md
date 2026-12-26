@@ -18,6 +18,7 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - B10-7 implemented: 7 transfer ARB keys (en, ar) for the B10-8 sheet; sameAsSource shows transferSameWallet (AC-06.6); the other transfer field errors reuse the B-09 texts (P-8); 2 B10-7 contract tests pass.
 - B10-8a implemented: the add sheet type control has Expense, Income and Transfer; manual entry opens with Expense, a draft opens with no type and no Transfer (AC-05.13, AC-05.2, P-12, BR-07); a type change keeps the category only when it matches (I-10); the transfer layout shows source, destination, sent, fee, and received only across currencies (P-8); KR-4: B-09 sheet tests #66, #72, #73 follow OI-37 (owner 2026-12-19); 4 B10-8a contract tests pass.
 - B10-8b implemented: the add sheet saves a transfer through RecordTransfer: same and cross currency, fee from the source wallet, same-wallet and missing received errors, MSG-06 when sent plus fee exceeds the source balance (AC-06.1, AC-06.2, AC-06.4, AC-06.6, AC-06.7, AC-06.8); 6 B10-8b contract tests pass.
+- B10-9 implemented: the list and details show a transfer read-only: title from both wallet names, sent amount without sign, received only across currencies, fee when present (P-13); Income and Expense filters exclude transfers and the fee stays an expense row (P-14, BR-09, M3); no 'B10-9' stub remains; 5 B10-9 contract tests pass.
 
 ## Decisions made in this story
 - Owner 2026-12-14: P-1 story = B-10, branch `feat/b-10-transfers`; P-2 create only (AC-06.1, 06.2, 06.4..06.8), AC-06.9..06.11 in B-11; P-3 in B-10: S5 fix, full I-06 check in the writer (Fees category, transfer date), OI-12 transfer part (both wallets); S2 and R-fee (R-13) in B-11; P-4 Transfer is a third type in the add sheet; P-5 `Transfer` joins the sealed family, `Expense` gets an optional `transferId` (M3), a fee is created only through its transfer.
@@ -26,7 +27,7 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - Owner 2026-12-14: AC-05.13 wording "can be changed to another type" (MSE 32 text said "Income"; Transfer is now a type in the same sheet).
 
 ## Next
-- B10-9 contract: transfer list tile and details (P-13), type filter (P-14); removes the last 'B10-9' stubs.
+- Manual check (ar, en) on a device, then the B-10 close docs commit.
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?
