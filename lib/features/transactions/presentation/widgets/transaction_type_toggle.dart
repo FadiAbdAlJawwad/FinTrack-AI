@@ -3,16 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../../core/constant/color_manager.dart';
 import '../../../../core/extension/app_sizes.dart';
 import '../../../../core/extension/text_style_extension.dart';
-import '../../../../domain/transactions/income_expense_validation.dart';
+import '../state/sheet_type.dart';
 
+/// P-4, P-12, I-20: transfer offered only on manual entry.
 class TransactionTypeToggle extends StatelessWidget {
-  final IncomeExpenseType? selectedType;
-  final ValueChanged<IncomeExpenseType> onChanged;
+  final SheetType? selectedType;
+  final ValueChanged<SheetType> onChanged;
+  final bool showTransfer;
 
   const TransactionTypeToggle({
     super.key,
     required this.selectedType,
     required this.onChanged,
+    required this.showTransfer,
   });
 
   @override
@@ -27,15 +30,24 @@ class TransactionTypeToggle extends StatelessWidget {
       child: Row(
         children: [
           _ToggleItem(
+            key: const ValueKey('tx-type-expense'),
             label: context.loc.expense,
-            isSelected: selectedType == IncomeExpenseType.expense,
-            onTap: () => onChanged(IncomeExpenseType.expense),
+            isSelected: selectedType == SheetType.expense,
+            onTap: () => onChanged(SheetType.expense),
           ),
           _ToggleItem(
+            key: const ValueKey('tx-type-income'),
             label: context.loc.income,
-            isSelected: selectedType == IncomeExpenseType.income,
-            onTap: () => onChanged(IncomeExpenseType.income),
+            isSelected: selectedType == SheetType.income,
+            onTap: () => onChanged(SheetType.income),
           ),
+          if (showTransfer)
+            _ToggleItem(
+              key: const ValueKey('tx-type-transfer'),
+              label: context.loc.transferType,
+              isSelected: selectedType == SheetType.transfer,
+              onTap: () => onChanged(SheetType.transfer),
+            ),
         ],
       ),
     );
@@ -48,6 +60,7 @@ class _ToggleItem extends StatelessWidget {
   final VoidCallback onTap;
 
   const _ToggleItem({
+    super.key,
     required this.label,
     required this.isSelected,
     required this.onTap,
