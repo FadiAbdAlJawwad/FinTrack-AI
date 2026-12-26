@@ -2,7 +2,7 @@
 
 Read first, update last. One page, four sections, current story only. Stage status lives in `05-gap-analysis.md` §7 (not here). When a story is merged: move durable decisions to an ADR or `lessons.md`, then empty this file for the next story.
 
-Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` · Updated: 2026-12-19
+Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` · Updated: 2026-12-26
 
 ## Done
 - B-09 closed: merged as `a60e512` (PR #53, squash title correct, G-5 held); `hub` synced; branch deleted.
@@ -17,6 +17,7 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - B10-6 implemented: RecordTransfer validates, asks for MSG-06 when sent + fee exceeds the source balance unless confirmed, and creates the transfer in one UnitOfWork.run (AC-06.1, AC-06.2, AC-06.4, AC-06.6, AC-06.8); 5 B10-6 contract tests pass.
 - B10-7 implemented: 7 transfer ARB keys (en, ar) for the B10-8 sheet; sameAsSource shows transferSameWallet (AC-06.6); the other transfer field errors reuse the B-09 texts (P-8); 2 B10-7 contract tests pass.
 - B10-8a implemented: the add sheet type control has Expense, Income and Transfer; manual entry opens with Expense, a draft opens with no type and no Transfer (AC-05.13, AC-05.2, P-12, BR-07); a type change keeps the category only when it matches (I-10); the transfer layout shows source, destination, sent, fee, and received only across currencies (P-8); KR-4: B-09 sheet tests #66, #72, #73 follow OI-37 (owner 2026-12-19); 4 B10-8a contract tests pass.
+- B10-8b implemented: the add sheet saves a transfer through RecordTransfer: same and cross currency, fee from the source wallet, same-wallet and missing received errors, MSG-06 when sent plus fee exceeds the source balance (AC-06.1, AC-06.2, AC-06.4, AC-06.6, AC-06.7, AC-06.8); 6 B10-8b contract tests pass.
 
 ## Decisions made in this story
 - Owner 2026-12-14: P-1 story = B-10, branch `feat/b-10-transfers`; P-2 create only (AC-06.1, 06.2, 06.4..06.8), AC-06.9..06.11 in B-11; P-3 in B-10: S5 fix, full I-06 check in the writer (Fees category, transfer date), OI-12 transfer part (both wallets); S2 and R-fee (R-13) in B-11; P-4 Transfer is a third type in the add sheet; P-5 `Transfer` joins the sealed family, `Expense` gets an optional `transferId` (M3), a fee is created only through its transfer.
@@ -25,7 +26,7 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - Owner 2026-12-14: AC-05.13 wording "can be changed to another type" (MSE 32 text said "Income"; Transfer is now a type in the same sheet).
 
 ## Next
-- B10-8b contract: transfer save on RecordTransfer from the sheet (AC-06.1, 06.2, 06.4, 06.6, 06.7, 06.8).
+- B10-9 contract: transfer list tile and details (P-13), type filter (P-14); removes the last 'B10-9' stubs.
 
 ## Open questions
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?

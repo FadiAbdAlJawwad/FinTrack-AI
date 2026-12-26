@@ -15,6 +15,7 @@ import '../../../../domain/time/local_date.dart';
 import '../../../../domain/transactions/income_expense_validation.dart';
 import '../../domain/models/transaction_model.dart';
 import '../state/record_transaction.dart';
+import '../state/record_transfer.dart';
 import '../state/sheet_options_providers.dart';
 import '../state/sheet_type.dart';
 import '../state/voice_prefill.dart';
@@ -41,6 +42,7 @@ class AddTransactionBottomSheet extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(recordTransactionProvider);
+    ref.watch(recordTransferProvider);
 
     final walletsAsync = ref.watch(activeWalletsProvider);
     final expenseCategoriesAsync = ref.watch(
@@ -185,45 +187,54 @@ class AddTransactionBottomSheet extends HookConsumerWidget {
         ? transactionFieldErrorText(context.loc, TransactionField.fee, feeError)
         : null;
 
+    // P-8, P-9, AC-06.8: transfers go through RecordTransfer; MSG-06 and errors use the shared flow.
+    Future<RecordResult> save({bool overdraftConfirmed = false}) async {
+      final currentWallet = wallets
+          .where((w) => w.id == selectedWalletId.value)
+          .firstOrNull;
+      final currentCategory = allCategories
+          .where((c) => c.id == selectedCategoryId.value)
+          .firstOrNull;
+
+      if (selectedType.value == SheetType.transfer) {
+        final recordTransfer = await ref.read(recordTransferProvider.future);
+        return recordTransfer(
+          from: currentWallet,
+          to: toWallet,
+          amountText: amountController.text,
+          receivedText: showReceived ? receivedController.text : null,
+          feeText: feeController.text,
+          date: selectedDate.value,
+          noteText: notesController.text,
+          overdraftConfirmed: overdraftConfirmed,
+        );
+      }
+
+      final record = await ref.read(recordTransactionProvider.future);
+      return record(
+        type: _toIncomeExpenseType(selectedType.value),
+        amountText: amountController.text,
+        wallet: currentWallet,
+        category: currentCategory,
+        date: selectedDate.value,
+        noteText: notesController.text,
+        overdraftConfirmed: overdraftConfirmed,
+      );
+    }
+
     Future<void> handleSave() async {
       if (isPending.value) return;
       isPending.value = true;
       var saved = false;
       try {
-        if (selectedType.value == SheetType.transfer) {
-          throw UnimplementedError('B10-8b');
-        }
-        final currentWallet = wallets
-            .where((w) => w.id == selectedWalletId.value)
-            .firstOrNull;
-        final currentCategory = allCategories
-            .where((c) => c.id == selectedCategoryId.value)
-            .firstOrNull;
-
-        final record = await ref.read(recordTransactionProvider.future);
-        var result = await record(
-          type: _toIncomeExpenseType(selectedType.value),
-          amountText: amountController.text,
-          wallet: currentWallet,
-          category: currentCategory,
-          date: selectedDate.value,
-          noteText: notesController.text,
-        );
+        var result = await save();
         if (result is RecordNeedsConfirmation) {
           if (!context.mounted) return;
           isPending.value = false;
           final confirmed = await confirmOverdraft(context);
           if (!confirmed) return;
           isPending.value = true;
-          result = await record(
-            type: _toIncomeExpenseType(selectedType.value),
-            amountText: amountController.text,
-            wallet: currentWallet,
-            category: currentCategory,
-            date: selectedDate.value,
-            noteText: notesController.text,
-            overdraftConfirmed: true,
-          );
+          result = await save(overdraftConfirmed: true);
         }
         switch (result) {
           case RecordSaved():
