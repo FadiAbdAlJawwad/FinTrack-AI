@@ -750,4 +750,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transferSameWallet => 'Choose a wallet other than the source';
+
+  @override
+  String transferListTitle(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get transferDetailFrom => 'From';
+
+  @override
+  String get transferDetailTo => 'To';
+
+  @override
+  String get transferDetailReceived => 'Amount received';
+
+  @override
+  String get transferDetailFee => 'Fee';
 }

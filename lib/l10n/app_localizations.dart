@@ -1525,6 +1525,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a wallet other than the source'**
   String get transferSameWallet;
+
+  /// B-10 P-13
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String transferListTitle(String from, String to);
+
+  /// B-10 P-13
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get transferDetailFrom;
+
+  /// B-10 P-13
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get transferDetailTo;
+
+  /// B-10 P-13
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get transferDetailReceived;
+
+  /// B-10 P-13
+  ///
+  /// In en, this message translates to:
+  /// **'Fee'**
+  String get transferDetailFee;
 }
 
 class _AppLocalizationsDelegate

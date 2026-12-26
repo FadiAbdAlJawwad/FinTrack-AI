@@ -286,5 +286,33 @@
   "transferSameWallet": "اختر محفظة غير محفظة المصدر",
   "@transferSameWallet": {
     "description": "B-10 AC-06.6"
+  },
+  "transferListTitle": "من {from} إلى {to}",
+  "@transferListTitle": {
+    "description": "B-10 P-13",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transferDetailFrom": "من",
+  "@transferDetailFrom": {
+    "description": "B-10 P-13"
+  },
+  "transferDetailTo": "إلى",
+  "@transferDetailTo": {
+    "description": "B-10 P-13"
+  },
+  "transferDetailReceived": "المبلغ المستلم",
+  "@transferDetailReceived": {
+    "description": "B-10 P-13"
+  },
+  "transferDetailFee": "الرسوم",
+  "@transferDetailFee": {
+    "description": "B-10 P-13"
   }
 }

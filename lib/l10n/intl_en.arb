@@ -314,5 +314,33 @@
   "transferSameWallet": "Choose a wallet other than the source",
   "@transferSameWallet": {
     "description": "B-10 AC-06.6"
+  },
+  "transferListTitle": "{from} to {to}",
+  "@transferListTitle": {
+    "description": "B-10 P-13",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transferDetailFrom": "From",
+  "@transferDetailFrom": {
+    "description": "B-10 P-13"
+  },
+  "transferDetailTo": "To",
+  "@transferDetailTo": {
+    "description": "B-10 P-13"
+  },
+  "transferDetailReceived": "Amount received",
+  "@transferDetailReceived": {
+    "description": "B-10 P-13"
+  },
+  "transferDetailFee": "Fee",
+  "@transferDetailFee": {
+    "description": "B-10 P-13"
   }
 }

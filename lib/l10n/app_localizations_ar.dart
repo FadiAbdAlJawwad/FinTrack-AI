@@ -747,4 +747,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get transferSameWallet => 'اختر محفظة غير محفظة المصدر';
+
+  @override
+  String transferListTitle(String from, String to) {
+    return 'من $from إلى $to';
+  }
+
+  @override
+  String get transferDetailFrom => 'من';
+
+  @override
+  String get transferDetailTo => 'إلى';
+
+  @override
+  String get transferDetailReceived => 'المبلغ المستلم';
+
+  @override
+  String get transferDetailFee => 'الرسوم';
 }

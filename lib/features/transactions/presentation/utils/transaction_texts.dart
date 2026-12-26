@@ -19,6 +19,14 @@ String transactionAmountText(Transaction tx) {
 String transactionDateText(AppLocalizations loc, LocalDate date) =>
     formatLocalDate(date, (m) => monthNameOf(loc, m));
 
+/// P-13, C2: list and details title. Income or Expense → categoryNames[categoryId] or ''; Transfer → loc.transferListTitle(walletNames[fromWalletId] ?? loc.unknownWallet, walletNames[toWalletId] ?? loc.unknownWallet).
+String transactionRowTitle(
+  AppLocalizations loc,
+  Transaction tx, {
+  required Map<String, String> categoryNames,
+  required Map<String, String> walletNames,
+}) => throw UnimplementedError('B10-9');
+
 /// Returns localized day group label (e.g. 'Upcoming', 'Today', 'Yesterday', 'This Month', 'Earlier').
 String transactionDayGroupText(
   AppLocalizations loc,
