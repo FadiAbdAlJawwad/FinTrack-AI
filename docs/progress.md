@@ -19,6 +19,8 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - B10-8a implemented: the add sheet type control has Expense, Income and Transfer; manual entry opens with Expense, a draft opens with no type and no Transfer (AC-05.13, AC-05.2, P-12, BR-07); a type change keeps the category only when it matches (I-10); the transfer layout shows source, destination, sent, fee, and received only across currencies (P-8); KR-4: B-09 sheet tests #66, #72, #73 follow OI-37 (owner 2026-12-19); 4 B10-8a contract tests pass.
 - B10-8b implemented: the add sheet saves a transfer through RecordTransfer: same and cross currency, fee from the source wallet, same-wallet and missing received errors, MSG-06 when sent plus fee exceeds the source balance (AC-06.1, AC-06.2, AC-06.4, AC-06.6, AC-06.7, AC-06.8); 6 B10-8b contract tests pass.
 - B10-9 implemented: the list and details show a transfer read-only: title from both wallet names, sent amount without sign, received only across currencies, fee when present (P-13); Income and Expense filters exclude transfers and the fee stays an expense row (P-14, BR-09, M3); no 'B10-9' stub remains; 5 B10-9 contract tests pass.
+- Manual check (ar, en) 2026-12-26: OK (owner). Owner question: the received amount should be pre-filled from the exchange rate; this is AC-06.3, planned in the OI-38 story after B-12 (MSE 33 Q1).
+- Close: plan as built (10 parts, 738 → 792 tests); 05 §7 B-10 done; 05 §9 OI-12, OI-37 closed, OI-31 updated (S5 done), OI-41 added; lessons (4 added, 1 stale entry removed).
 
 ## Decisions made in this story
 - Owner 2026-12-14: P-1 story = B-10, branch `feat/b-10-transfers`; P-2 create only (AC-06.1, 06.2, 06.4..06.8), AC-06.9..06.11 in B-11; P-3 in B-10: S5 fix, full I-06 check in the writer (Fees category, transfer date), OI-12 transfer part (both wallets); S2 and R-fee (R-13) in B-11; P-4 Transfer is a third type in the add sheet; P-5 `Transfer` joins the sealed family, `Expense` gets an optional `transferId` (M3), a fee is created only through its transfer.
@@ -27,9 +29,10 @@ Story: B-10 · Branch: `feat/b-10-transfers` · Plan: `docs/work/B-10-plan.md` �
 - Owner 2026-12-14: AC-05.13 wording "can be changed to another type" (MSE 32 text said "Income"; Transfer is now a type in the same sheet).
 
 ## Next
-- Manual check (ar, en) on a device, then the B-10 close docs commit.
+- Gate on a clean tree → `git push -u origin feat/b-10-transfers` (pre-push runs the gate) → PR `feat(B-10): transfers and fees` (G-5, `pr-title` required); after merge `git push hub main`.
 
 ## Open questions
+- MSE: OI-38 (rate pre-fill: AC-05.14, AC-05.15, AC-06.3) has no 05 §7 backlog row. Add one right after B-12?
 - MSE Q9: I-12 is checked on one device only: two devices can create the same custom name offline with different ids, so both appear after sync. Accept, or a merge rule in B-18?
 - MSE: the commit order slipped 4 times in B-08 (lessons 2026-12-09) and hooks skip tests on commit. Should pre-commit run the story's tests for `feat(` commits?
 - MSE A16 (Q15): move the "Operations per collection" and "Outbox `keys` per collection" tables from `docs/work/B-02-plan.md` to the 04 sync section, then delete the plan file; waits for the MSE table text.

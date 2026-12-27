@@ -1,6 +1,6 @@
 # Implementation Plan — B-10 Transfers and fees (US-06)
 
-Backlog: 05 §7 B-10 · Covers: M-01 · ACs: AC-06.1, AC-06.2, AC-06.4..AC-06.8; AC-05.13 and AC-05.2 (OI-37) · Carried: OI-12 (transfer part), OI-31 S5 · Scope source: MSE 33 · Owner approved: P-1..P-5, P-6..P-14 2026-12-14 · Status: approved
+Backlog: 05 §7 B-10 · Covers: M-01 · ACs: AC-06.1, AC-06.2, AC-06.4..AC-06.8; AC-05.13 and AC-05.2 (OI-37) · Carried: OI-12 (transfer part), OI-31 S5 · Scope source: MSE 33 · Owner approved: P-1..P-5, P-6..P-14 2026-12-14 · Status: built (B10-1…B10-9), closed 2026-12-26
 
 ## Research
 
@@ -46,20 +46,39 @@ Backlog: 05 §7 B-10 · Covers: M-01 · ACs: AC-06.1, AC-06.2, AC-06.4..AC-06.8;
 | P-13 | List and details show a transfer read-only (from → to, sent, received when cross-currency, fee); a fee row is an expense row in category Fees; edit and delete stay hidden (B-09 P-12, AC-06.11 in B-11)                                                                                                                                                                                                                                                                  |
 | P-14 | Type filter: Income and Expense filters exclude transfers; transfers appear under "all" only; no Transfer chip (BR-09)                                                                                                                                                                                                                                                                                                                                                    |
 
-### Parts (contract → implementation)
-| Part  | Layer        | Scope                                                                                                                                                                                                      | Tests (est.)  |
-|-------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
-| B10-1 | domain       | `Transfer` (P-6), `Expense.transferId`; stub `Transfer` branches in the 6 switches (R1)                                                                                                                    | 6             |
-| B10-2 | domain       | `validateTransfer` (P-8; AC-06.6, AC-06.7, BR-06)                                                                                                                                                          | 9             |
-| B10-3 | domain       | `checkOverdraft` for `Transfer` (P-9; AC-06.8)                                                                                                                                                             | 3             |
-| B10-4 | data         | `saveTransfer`: S5, I-06 (Fees, source wallet, date), fee id P-7, wallets exist and currencies match (I-05), `hasTransactions` on both wallets in the same outbox row (OI-12), AC-06.5 (P-10); KR-1 (P-11) | 7 + 2 changed |
-| B10-5 | data         | `DriftTransactionStore`: `create(Transfer)`, `watchAll` decodes transfers (fee attached) and fee rows as `Expense(transferId)`, strict decode                                                              | 6             |
-| B10-6 | presentation | `RecordTransfer` (one `UnitOfWork.run`: validate, overdraft unless confirmed, create); AC-06.1, AC-06.2, AC-06.4 end to end on the Drift harness (balances)                                                | 5             |
-| B10-7 | presentation | ARB keys (en, ar) for transfer fields and `sameAsSource`; field error text                                                                                                                                 | 3             |
-| B10-8 | presentation | Add sheet: 3-way toggle, OI-37 defaults, P-12, transfer fields, received field only cross-currency, MSG-06 confirm                                                                                         | 10            |
-| B10-9 | presentation | List tile and details for `Transfer` (P-13); type filter (P-14)                                                                                                                                            | 6             |
+### Parts (as built; contract → implementation; 738 → 792 tests)
 
-About 55 tests; 738 → about 793.
+| Part   | Layer        | Scope                                                                 | Tests   | Commits              |
+|--------|--------------|-----------------------------------------------------------------------|---------|----------------------|
+| B10-1  | domain       | `Transfer` (P-6), `Expense.transferId`; stub branches in the switches | #1–#7   | `98f04bc`, `af9deef` |
+| B10-2  | domain       | `validateTransfer` (P-8; AC-06.6, AC-06.7, BR-06)                     | #8–#16  | `bbbb9a7`, `e25cb2c` |
+| B10-3  | domain       | `checkOverdraft` for `Transfer` (P-9; AC-06.8)                        | #17–#19 | `094040c`, `7e3c348` |
+| B10-4  | data         | `saveTransfer`: S5, I-05, I-06, fee id (P-7), OI-12, AC-06.5 (P-10)   | #20–#26 | `826599b`, `4609acf` |
+| B10-5  | data         | `DriftTransactionStore`: create and read transfers and fee rows       | #27–#32 | `ef41983`, `6fe99a7` |
+| B10-6  | presentation | `RecordTransfer` (AC-06.1, AC-06.2, AC-06.4, AC-06.6, AC-06.8)        | #33–#37 | `013cb10`, `4cd406a` |
+| B10-7  | presentation | 7 ARB keys (en, ar), field error text                                 | #38–#39 | `d2bfc15`, `2d142f4` |
+| B10-8a | presentation | Add sheet: 3-way type control, OI-37 defaults, transfer layout        | #40–#43 | `5372dda`, `cc94f7a` |
+| B10-8b | presentation | Add sheet: save through `RecordTransfer`, MSG-06                      | #44–#49 | `64ef153`, `f68e09e` |
+| B10-9  | presentation | List row and details (P-13), type filter guard (P-14), 5 ARB keys     | #50–#54 | `95173ba`, `ae33084` |
+
+10 parts (draft 9), 54 contract tests added, no test retired.
+
+### As built changes
+
+| ID   | Change from the approved plan                                                                                                                        |
+|------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| D-1  | KR-1 extended from 2 to 5 B-02 tests: I-08 and ADR-0010/2, /3, /4 in `synced_writers_test.dart`, 0010/9 in the storage types test (owner 2026-12-14) |
+| D-2  | KR-2: one `Transfer()` case in the B-09 `M2 #7` switch helper, compile only (owner 2026-12-14). R1 had listed `lib` switches only                    |
+| D-3  | KR-3: B-09 #41 now expects the transfer row in `watchAll` (owner 2026-12-15)                                                                         |
+| D-4  | KR-4: B-09 sheet tests #66, #72, #73 follow OI-37 (owner 2026-12-19)                                                                                 |
+| D-5  | A type change keeps the category only when it matches the new type; supersedes B-09 12a K2 (owner 2026-12-19)                                        |
+| D-6  | A draft never applies its suggested type (BR-07, AC-05.2); corrects B-09 12b C2                                                                      |
+| D-7  | B10-8 split into 8a (type control, layout) and 8b (save). The first 8a commit held contract and implementation; split locally before push            |
+| D-8  | `create(Expense with transferId)` throws `ArgumentError`: a fee is created only through its transfer (P-5)                                           |
+| D-9  | The list row shows the sent amount only; received and fee are in details (narrower than P-13; B10-9 contract C1, C3)                                 |
+| D-10 | Details: received and fee are left-to-right in Arabic; `_DetailRow` value wraps (fixes a B-09 overflow with long notes)                              |
+| D-11 | `_parseAmount` in `transfer_validation.dart` repeats the amount rules of `validateIncomeExpense`; accepted debt (OI-41)                              |
+| D-12 | Default executor changed to Claude Code Sonnet from B10-7 (MSE 38; `42fc778`, `de20796`, `9213a01` ride in this branch)                              |
 
 ### Commit order
 `docs(B-10): open block…` (`4a6beed`) → `docs(B-10): plan` → B10-1 contract → B10-1 impl → … → B10-9 → manual check (ar, en) → `docs(B-10): close` → push once (G-4) → PR `feat(B-10): transfers and fees` (G-5, `pr-title` required).
