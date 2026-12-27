@@ -45,6 +45,10 @@ class TransactionsScreen extends HookConsumerWidget {
       for (final c in expenseCategories) c.id: categoryDisplayName(loc, c),
       for (final c in incomeCategories) c.id: categoryDisplayName(loc, c),
     };
+    final wallets = ref.watch(activeWalletsProvider).valueOrNull ?? const [];
+    final walletNames = <String, String>{
+      for (final w in wallets) w.id: w.name.value,
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -215,13 +219,14 @@ class TransactionsScreen extends HookConsumerWidget {
                                     context.addVerticalSpace(8),
                                 itemBuilder: (context, index) {
                                   final tx = transactions[index];
-                                  final categoryId = switch (tx) {
-                                    Income(:final categoryId) => categoryId,
-                                    Expense(:final categoryId) => categoryId,
-                                  };
                                   return _TransactionRow(
                                     transaction: tx,
-                                    categoryText: categoryMap[categoryId] ?? '',
+                                    title: transactionRowTitle(
+                                      loc,
+                                      tx,
+                                      categoryNames: categoryMap,
+                                      walletNames: walletNames,
+                                    ),
                                   );
                                 },
                               ),
@@ -312,17 +317,13 @@ class _SummaryColumn extends StatelessWidget {
 
 class _TransactionRow extends StatelessWidget {
   final Transaction transaction;
-  final String categoryText;
+  final String title;
 
-  const _TransactionRow({
-    required this.transaction,
-    required this.categoryText,
-  });
+  const _TransactionRow({required this.transaction, required this.title});
 
   @override
   Widget build(BuildContext context) {
     final loc = context.loc;
-    final isIncome = transaction is Income;
     return Card(
       child: ListTile(
         onTap: () {
@@ -337,13 +338,14 @@ class _TransactionRow extends StatelessWidget {
           elevation: 0,
           child: Padding(
             padding: const EdgeInsets.all(12.0),
-            child: Icon(
-              isIncome ? Icons.arrow_downward : Icons.arrow_upward,
-              color: ColorManager.primaryBlue,
-            ),
+            child: Icon(switch (transaction) {
+              Income() => Icons.arrow_downward,
+              Expense() => Icons.arrow_upward,
+              Transfer() => Icons.swap_horiz,
+            }, color: ColorManager.primaryBlue),
           ),
         ),
-        title: Text(categoryText, style: context.labelMedium),
+        title: Text(title, style: context.labelMedium),
         subtitle: Text(
           transactionDateText(loc, transaction.date),
           style: context.labelSmall.copyWith(
@@ -354,9 +356,11 @@ class _TransactionRow extends StatelessWidget {
           transactionAmountText(transaction),
           textDirection: TextDirection.ltr,
           style: context.labelMedium.copyWith(
-            color: isIncome
-                ? ColorManager.successColor
-                : ColorManager.errorColor,
+            color: switch (transaction) {
+              Income() => ColorManager.successColor,
+              Expense() => ColorManager.errorColor,
+              Transfer() => Theme.of(context).colorScheme.onSurface,
+            },
           ),
         ),
       ),

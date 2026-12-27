@@ -726,4 +726,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get overdraftConfirmAction => 'احفظ على أي حال';
+
+  @override
+  String get transferType => 'تحويل';
+
+  @override
+  String get transferFromWallet => 'من المحفظة';
+
+  @override
+  String get transferToWallet => 'إلى المحفظة';
+
+  @override
+  String get transferAmountSent => 'المبلغ المرسل';
+
+  @override
+  String get transferAmountReceived => 'المبلغ المستلم';
+
+  @override
+  String get transferFee => 'الرسوم (اختياري)';
+
+  @override
+  String get transferSameWallet => 'اختر محفظة غير محفظة المصدر';
+
+  @override
+  String transferListTitle(String from, String to) {
+    return 'من $from إلى $to';
+  }
+
+  @override
+  String get transferDetailFrom => 'من';
+
+  @override
+  String get transferDetailTo => 'إلى';
+
+  @override
+  String get transferDetailReceived => 'المبلغ المستلم';
+
+  @override
+  String get transferDetailFee => 'الرسوم';
 }

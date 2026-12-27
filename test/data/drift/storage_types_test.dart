@@ -40,6 +40,37 @@ void main() {
   });
 
   test('ADR-0010/9: LocalDate stored as \'YYYY-MM-DD\'; text order = date order across a year boundary; instant stored as ms UTC', () async {
+    await db
+        .into(db.wallets)
+        .insert(
+          WalletDto(
+            id: 'w1',
+            name: 'Test Wallet',
+            kind: 'bank',
+            currency: 'USD',
+            openingBalanceMinor: 1000,
+            status: 'active',
+            createdOn: LocalDate(2026, 1, 1),
+            hasTransactions: true,
+            deleted: false,
+          ),
+        );
+    await db
+        .into(db.wallets)
+        .insert(
+          WalletDto(
+            id: 'w2',
+            name: 'Test Wallet',
+            kind: 'bank',
+            currency: 'USD',
+            openingBalanceMinor: 1000,
+            status: 'active',
+            createdOn: LocalDate(2026, 1, 1),
+            hasTransactions: true,
+            deleted: false,
+          ),
+        );
+
     final fixedTime = DateTime.utc(2026, 1, 15, 12, 0, 0);
     final customWriter = TransactionsWriter(db, () => fixedTime);
 

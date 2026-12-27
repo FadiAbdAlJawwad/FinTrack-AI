@@ -97,7 +97,7 @@ void main() {
     });
 
     testWidgets(
-      'AC-05.2 AC-05.3 P-6 #66: empty save marks type, amount, wallet and category; nothing saved',
+      'AC-05.3 AC-05.13 P-6 #66: empty manual save marks amount, wallet and category; nothing saved',
       (tester) async {
         final db = openTestDb();
         await seedCategory(db, id: 'def-food', type: 'expense');
@@ -107,7 +107,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('tx-save')));
         await tester.pumpAndSettle();
 
-        expect(find.text(loc.txTypeRequired), findsOneWidget);
+        expect(find.text(loc.txTypeRequired), findsNothing);
         expect(find.text(loc.walletFieldRequired), findsNWidgets(3));
         expect(await db.select(db.transactions).get(), isEmpty);
         expect(find.byKey(const ValueKey('tx-save')), findsOneWidget);
@@ -269,6 +269,8 @@ void main() {
         );
         expect(noteTextField.controller?.text, 'lunch');
 
+        await tester.tap(find.text(loc.expense));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('tx-save')));
         await tester.pumpAndSettle();
 
@@ -283,7 +285,7 @@ void main() {
     );
 
     testWidgets(
-      'P-11 K2 #73: a mismatched draft keeps its category and shows wrongType',
+      'P-11 C3 #73: a mismatched draft category is cleared when the type is chosen',
       (tester) async {
         final db = openTestDb();
         await seedWallet(db, id: 'w1', currency: 'USD');
@@ -299,10 +301,13 @@ void main() {
         );
 
         await _open(tester, c, draft: draft);
+        await tester.tap(find.text(loc.expense));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('tx-save')));
         await tester.pumpAndSettle();
 
-        expect(find.text(loc.categoryWrongType), findsOneWidget);
+        expect(find.text(loc.categoryWrongType), findsNothing);
+        expect(find.text(loc.walletFieldRequired), findsOneWidget);
         expect(await db.select(db.transactions).get(), isEmpty);
       },
     );

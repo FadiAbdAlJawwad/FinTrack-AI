@@ -127,6 +127,7 @@ void main() {
       String describe(Transaction t) => switch (t) {
         Income() => 'income',
         Expense() => 'expense',
+        Transfer() => 'transfer',
       };
 
       expect(describe(income), equals('income'));

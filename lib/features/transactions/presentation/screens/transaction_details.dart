@@ -14,6 +14,12 @@ import '../state/transactions_list_provider.dart';
 import '../utils/error_message.dart';
 import '../utils/transaction_texts.dart';
 
+IconData _iconOf(Transaction tx) => switch (tx) {
+  Income() => Icons.arrow_downward,
+  Expense() => Icons.arrow_upward,
+  Transfer() => Icons.swap_horiz,
+};
+
 class TransactionDetails extends HookConsumerWidget {
   final String transactionId;
   const TransactionDetails({super.key, required this.transactionId});
@@ -37,43 +43,57 @@ class TransactionDetails extends HookConsumerWidget {
         }
 
         final isIncome = transaction is Income;
+        final isTransfer = transaction is Transfer;
 
         final categoryType = isIncome
             ? CategoryType.income
             : CategoryType.expense;
-        final categories =
-            ref.watch(activeCategoriesProvider(categoryType)).valueOrNull ??
-            const [];
+        final categories = isTransfer
+            ? const <Category>[]
+            : ref.watch(activeCategoriesProvider(categoryType)).valueOrNull ??
+                  const [];
         final categoryId = switch (transaction) {
           Income(:final categoryId) => categoryId,
           Expense(:final categoryId) => categoryId,
+          Transfer() => null,
         };
-        final category = categories
-            .where((c) => c.id == categoryId)
-            .firstOrNull;
+        final category = categoryId == null
+            ? null
+            : categories.where((c) => c.id == categoryId).firstOrNull;
         final categoryText = category != null
             ? categoryDisplayName(loc, category)
             : '';
+        final categoryNames = categoryId == null
+            ? const <String, String>{}
+            : {categoryId: categoryText};
+
+        final wallets =
+            ref.watch(activeWalletsProvider).valueOrNull ?? const [];
+        final walletNames = {for (final w in wallets) w.id: w.name.value};
+        String walletNameOf(String id) => walletNames[id] ?? loc.unknownWallet;
 
         final walletId = switch (transaction) {
           Income(:final walletId) => walletId,
           Expense(:final walletId) => walletId,
+          Transfer() => null,
         };
-        final wallets =
-            ref.watch(activeWalletsProvider).valueOrNull ?? const [];
-        final wallet = wallets.where((w) => w.id == walletId).firstOrNull;
-        final walletText = wallet != null
-            ? wallet.name.value
-            : loc.unknownWallet;
+        final walletText = walletId == null ? '' : walletNameOf(walletId);
 
-        Future<void> shareTransactionImage(String title) async {
+        final title = transactionRowTitle(
+          loc,
+          transaction,
+          categoryNames: categoryNames,
+          walletNames: walletNames,
+        );
+
+        Future<void> shareTransactionImage(String shareTitle) async {
           isSharing.value = true;
           try {
             await ShareService.shareWidgetAsImage(
               key: receiptKey,
               fileName: 'transaction_receipt.png',
               pixelRatio: MediaQuery.of(context).devicePixelRatio,
-              text: '${loc.transactionDetails}: $title',
+              text: '${loc.transactionDetails}: $shareTitle',
             );
           } catch (e) {
             if (context.mounted) {
@@ -84,6 +104,68 @@ class TransactionDetails extends HookConsumerWidget {
             if (context.mounted) isSharing.value = false;
           }
         }
+
+        List<Widget> detailRows(List<_DetailRow> rows) {
+          final children = <Widget>[];
+          for (var i = 0; i < rows.length; i++) {
+            if (i > 0) {
+              children.add(const Divider(color: ColorManager.secondaryColor));
+              children.add(context.addVerticalSpace(16));
+            }
+            children.add(rows[i]);
+          }
+          return children;
+        }
+
+        final rows = switch (transaction) {
+          Transfer(
+            :final fromWalletId,
+            :final toWalletId,
+            :final sent,
+            :final received,
+            :final fee,
+          ) =>
+            [
+              _DetailRow(label: loc.status, value: loc.completed),
+              _DetailRow(
+                label: loc.transferDetailFrom,
+                value: walletNameOf(fromWalletId),
+              ),
+              _DetailRow(
+                label: loc.transferDetailTo,
+                value: walletNameOf(toWalletId),
+              ),
+              if (received.currency != sent.currency)
+                _DetailRow(
+                  label: loc.transferDetailReceived,
+                  value: moneyWithCodeText(received),
+                  valueDirection: TextDirection.ltr,
+                ),
+              if (fee != null)
+                _DetailRow(
+                  label: loc.transferDetailFee,
+                  value: moneyWithCodeText(fee),
+                  valueDirection: TextDirection.ltr,
+                ),
+              _DetailRow(
+                label: loc.type,
+                value: loc.transferType.toUpperCase(),
+              ),
+              if (transaction.note != null)
+                _DetailRow(label: loc.notes, value: transaction.note!.value),
+            ],
+          Income() || Expense() => [
+            _DetailRow(label: loc.status, value: loc.completed),
+            _DetailRow(label: loc.category, value: categoryText),
+            _DetailRow(label: loc.paymentMethod, value: walletText),
+            _DetailRow(
+              label: loc.type,
+              value: (isIncome ? loc.income : loc.expense).toUpperCase(),
+            ),
+            if (transaction.note != null)
+              _DetailRow(label: loc.notes, value: transaction.note!.value),
+          ],
+        };
 
         return Scaffold(
           appBar: AppBar(
@@ -102,7 +184,7 @@ class TransactionDetails extends HookConsumerWidget {
                       ),
                     )
                   : IconButton(
-                      onPressed: () => shareTransactionImage(categoryText),
+                      onPressed: () => shareTransactionImage(title),
                       icon: const Icon(Icons.share),
                     ),
             ],
@@ -124,23 +206,29 @@ class TransactionDetails extends HookConsumerWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(26.0),
                           child: Icon(
-                            isIncome
-                                ? Icons.arrow_downward
-                                : Icons.arrow_upward,
+                            _iconOf(transaction),
                             size: 48,
                             color: ColorManager.primaryBlue,
                           ),
                         ),
                       ),
                       context.addVerticalSpace(24),
-                      Text(categoryText, style: context.headlineMedium),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: context.headlineMedium,
+                      ),
                       Text(
                         transactionAmountText(transaction),
                         textDirection: TextDirection.ltr,
                         style: context.headlineMedium.copyWith(
-                          color: isIncome
-                              ? ColorManager.successColor
-                              : ColorManager.errorColor,
+                          color: switch (transaction) {
+                            Income() => ColorManager.successColor,
+                            Expense() => ColorManager.errorColor,
+                            Transfer() => Theme.of(
+                              context,
+                            ).colorScheme.onSurface,
+                          },
                         ),
                       ),
                       context.addVerticalSpace(8),
@@ -149,40 +237,7 @@ class TransactionDetails extends HookConsumerWidget {
                         style: context.bodyMedium,
                       ),
                       context.addVerticalSpace(40),
-                      Card(
-                        child: Column(
-                          children: [
-                            _DetailRow(label: loc.status, value: loc.completed),
-                            const Divider(color: ColorManager.secondaryColor),
-                            context.addVerticalSpace(16),
-                            _DetailRow(
-                              label: loc.category,
-                              value: categoryText,
-                            ),
-                            const Divider(color: ColorManager.secondaryColor),
-                            context.addVerticalSpace(16),
-                            _DetailRow(
-                              label: loc.paymentMethod,
-                              value: walletText,
-                            ),
-                            const Divider(color: ColorManager.secondaryColor),
-                            context.addVerticalSpace(16),
-                            _DetailRow(
-                              label: loc.type,
-                              value: (isIncome ? loc.income : loc.expense)
-                                  .toUpperCase(),
-                            ),
-                            if (transaction.note != null) ...[
-                              const Divider(color: ColorManager.secondaryColor),
-                              context.addVerticalSpace(16),
-                              _DetailRow(
-                                label: loc.notes,
-                                value: transaction.note!.value,
-                              ),
-                            ],
-                          ],
-                        ).pad(24),
-                      ),
+                      Card(child: Column(children: detailRows(rows)).pad(24)),
                     ],
                   ),
                 ),
@@ -204,8 +259,13 @@ class TransactionDetails extends HookConsumerWidget {
 class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
+  final TextDirection? valueDirection;
 
-  const _DetailRow({required this.label, required this.value});
+  const _DetailRow({
+    required this.label,
+    required this.value,
+    this.valueDirection,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +273,15 @@ class _DetailRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: context.bodyMedium),
-        Text(value, style: context.labelMedium),
+        context.addHorizontalSpace(8),
+        Flexible(
+          child: Text(
+            value,
+            textDirection: valueDirection,
+            textAlign: TextAlign.end,
+            style: context.labelMedium,
+          ),
+        ),
       ],
     );
   }

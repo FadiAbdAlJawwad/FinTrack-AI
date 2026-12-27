@@ -150,7 +150,7 @@ void main() {
     await db.close();
   });
 
-  test('AC-05.7 #41: watchAll lists income and expense, newest first, without deleted or transfer rows', () async {
+  test('AC-05.7 #41: watchAll lists income, expense and transfer rows, newest first, without deleted rows', () async {
     await seedTx(
       'e1',
       'expense',
@@ -191,9 +191,13 @@ void main() {
     );
 
     final list = await store.watchAll().first;
-    expect(list.map((t) => t.id).toList(), equals(['i1', 'e2', 'f1', 'e1']));
+    expect(
+      list.map((t) => t.id).toList(),
+      equals(['i1', 'e2', 'f1', 'tr1', 'e1']),
+    );
     expect(list[0], isA<Income>());
-    expect(list[3], isA<Expense>());
+    expect(list[3], isA<Transfer>());
+    expect(list[4], isA<Expense>());
   });
 
   test(

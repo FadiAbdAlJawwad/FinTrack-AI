@@ -64,7 +64,7 @@ TransactionDto _sampleFee({
   required String transferId,
   LocalDate? date,
   String walletId = 'w1',
-  String categoryId = 'cat-fees',
+  String categoryId = 'sys-fees',
   int amountMinor = 50,
   String currency = 'USD',
   bool deleted = false,
@@ -115,11 +115,25 @@ void main() {
     await db.close();
   });
 
+  Future<void> seedWallets() async {
+    await db
+        .into(db.wallets)
+        .insert(
+          _sampleWallet(id: 'w1', currency: 'USD', hasTransactions: true),
+        );
+    await db
+        .into(db.wallets)
+        .insert(
+          _sampleWallet(id: 'w2', currency: 'USD', hasTransactions: true),
+        );
+  }
+
   test(
     'I-08: Transfer + fee -> one outbox row with two writes, or nothing',
     () async {
+      await seedWallets();
       final transfer = _sampleTransfer(id: 't1');
-      final fee = _sampleFee(id: 'f1', transferId: 't1');
+      final fee = _sampleFee(id: 't1-fee', transferId: 't1');
 
       await uow.run(() => transactionsWriter.saveTransfer(transfer, fee));
       expect(await db.select(db.transactions).get(), hasLength(2));
@@ -141,7 +155,7 @@ void main() {
           );
 
       final transfer2 = _sampleTransfer(id: 't2');
-      final fee2 = _sampleFee(id: 'f2', transferId: 't2');
+      final fee2 = _sampleFee(id: 't2-fee', transferId: 't2');
 
       await expectLater(
         () => uow.run(() => transactionsWriter.saveTransfer(transfer2, fee2)),
@@ -154,8 +168,9 @@ void main() {
   );
 
   test('ADR-0010/2: Payload jsonDecode(jsonEncode(x)) == x; no Timestamp, no serverUpdatedAt key', () async {
+    await seedWallets();
     final transfer = _sampleTransfer(id: 't1');
-    final fee = _sampleFee(id: 'f1', transferId: 't1');
+    final fee = _sampleFee(id: 't1-fee', transferId: 't1');
 
     await uow.run(() => transactionsWriter.saveTransfer(transfer, fee));
     final outbox = await db.select(db.outbox).get();
@@ -172,17 +187,13 @@ void main() {
   });
 
   test('ADR-0010/3: Transfer + fee row: keys = both transaction keys + both wallet keys + category keys', () async {
+    await seedWallets();
     final transfer = _sampleTransfer(
       id: 't1',
       fromWalletId: 'w1',
       toWalletId: 'w2',
     );
-    final fee = _sampleFee(
-      id: 'f1',
-      transferId: 't1',
-      walletId: 'w1',
-      categoryId: 'cat-fees',
-    );
+    final fee = _sampleFee(id: 't1-fee', transferId: 't1', walletId: 'w1');
 
     await uow.run(() => transactionsWriter.saveTransfer(transfer, fee));
     final outbox = await db.select(db.outbox).get();
@@ -195,10 +206,10 @@ void main() {
       keys,
       equals({
         'transactions/t1',
-        'transactions/f1',
+        'transactions/t1-fee',
         'wallets/w1',
         'wallets/w2',
-        'categories/cat-fees',
+        'categories/sys-fees',
       }),
     );
   });
@@ -222,8 +233,14 @@ void main() {
     final updateData = writes[0]['data'] as Map<String, dynamic>;
     expect(updateData.keys.toSet(), equals({'name'}));
 
+    await db
+        .into(db.wallets)
+        .insert(
+          _sampleWallet(id: 'w2', currency: 'USD', hasTransactions: true),
+        );
+
     final transfer = _sampleTransfer(id: 't1');
-    final fee = _sampleFee(id: 'f1', transferId: 't1');
+    final fee = _sampleFee(id: 't1-fee', transferId: 't1');
     await uow.run(() => transactionsWriter.saveTransfer(transfer, fee));
 
     await uow.run(() => transactionsWriter.deleteTransfer('t1'));
@@ -234,7 +251,7 @@ void main() {
     expect(writes[0]['op'], equals('update'));
     expect(
       writes.map((w) => '${w['collection']}/${w['docId']}').toSet(),
-      equals({'transactions/t1', 'transactions/f1'}),
+      equals({'transactions/t1', 'transactions/t1-fee'}),
     );
     expect(writes[0]['data'], equals({'deleted': true}));
     expect(writes[1]['op'], equals('update'));
